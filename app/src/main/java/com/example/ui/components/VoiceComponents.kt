@@ -119,9 +119,11 @@ fun MicCaptureButton(
     onStopCapture: () -> Unit,
     onPermissionDenied: () -> Unit,
     modifier: Modifier = Modifier,
-    compact: Boolean = false
+    compact: Boolean = false,
+    transcribingTarget: VoiceCaptureTarget? = null
 ) {
     val isThisRecording = isRecording && activeTarget == target
+    val isThisTranscribing = isTranscribing && (transcribingTarget == null || transcribingTarget == target)
     val isOtherBusy = (isRecording && activeTarget != target) || isTranscribing
 
     val requestMicAndStart = rememberMicPermissionRunner(
@@ -156,7 +158,7 @@ fun MicCaptureButton(
                 .testTag("mic_compact_${target.name.lowercase()}")
         ) {
             when {
-                isTranscribing && activeTarget == null -> CircularProgressIndicator(
+                isThisTranscribing -> CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp
                 )
@@ -180,7 +182,7 @@ fun MicCaptureButton(
                 .scale(if (isThisRecording) pulseScale else 1f)
                 .testTag("mic_btn_${target.name.lowercase()}")
         ) {
-            if (isTranscribing) {
+            if (isThisTranscribing) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
@@ -365,7 +367,7 @@ fun DialogueReadingCard(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            var showTranslations by remember { mutableStateOf(false) }
+            var showTranslations by remember(dialogue) { mutableStateOf(false) }
 
             dialogue.turns.forEachIndexed { index, turn ->
                 val isVoiceA = turn.voiceRole.equals("voice_a", ignoreCase = true)
@@ -464,7 +466,8 @@ fun VoiceConversationPanel(
     onSpeakTutorReply: (String, String) -> Unit,
     onStopPlayback: () -> Unit,
     onClearConversation: () -> Unit,
-    onPermissionDenied: () -> Unit
+    onPermissionDenied: () -> Unit,
+    transcribingTarget: VoiceCaptureTarget? = null
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
@@ -632,6 +635,7 @@ fun VoiceConversationPanel(
                             onStartCapture = onStartRecording,
                             onStopCapture = onStopRecording,
                             onPermissionDenied = onPermissionDenied,
+                            transcribingTarget = transcribingTarget,
                             modifier = Modifier.weight(1f)
                         )
                         if (messages.isNotEmpty()) {

@@ -31,6 +31,7 @@ import kotlin.random.Random
 enum class VoiceCaptureTarget {
     CARD_PRONUNCIATION,
     WRITING_ANSWER,
+    LISTENING_DICTATION,
     SEGMENT_PRONUNCIATION,
     VOICE_CONVERSATION
 }
@@ -402,15 +403,11 @@ class MainViewModel(
             val random = Random(activeCard.id.toLong())
             val correctOpt = activeCard.translation.trim()
             
-            // Otimização: Em vez de embaralhar a lista inteira, pegamos apenas o necessário
-            val availableIncorrect = translations.filter { it.trim().lowercase() != correctOpt.lowercase() }
-            
-            val incorrectOpts = if (availableIncorrect.size > 3) {
-                // Seleção eficiente de 3 elementos sem embaralhar tudo
-                List(3) { availableIncorrect[random.nextInt(availableIncorrect.size)] }.toMutableList()
-            } else {
-                availableIncorrect.toMutableList()
-            }
+            val availableIncorrect = translations
+                .filter { it.trim().lowercase() != correctOpt.lowercase() }
+                .distinctBy { it.trim().lowercase() }
+
+            val incorrectOpts = availableIncorrect.shuffled(random).take(3).toMutableList()
             
             val fallbackOpts = listOf("Olá", "Obrigado", "Bom dia", "Livro", "Amigo", "Café", "Família", "Amor", "Céu", "Mar")
                 .map { it.trim() }
@@ -557,6 +554,9 @@ class MainViewModel(
     private val _isTranscribingAudio = MutableStateFlow(false)
     val isTranscribingAudio: StateFlow<Boolean> = _isTranscribingAudio.asStateFlow()
 
+    private val _transcribingTarget = MutableStateFlow<VoiceCaptureTarget?>(null)
+    val transcribingTarget: StateFlow<VoiceCaptureTarget?> = _transcribingTarget.asStateFlow()
+
     private val _voiceErrorMessage = MutableStateFlow<String?>(null)
     val voiceErrorMessage: StateFlow<String?> = _voiceErrorMessage.asStateFlow()
 
@@ -665,6 +665,8 @@ class MainViewModel(
     }
 
     fun resetSessionState() {
+        cancelVoiceCapture()
+        stopAudioPlayback()
         _currentCardIndex.value = 0
         _isCardFlipped.value = false
         _userAnswerText.value = ""
@@ -674,10 +676,12 @@ class MainViewModel(
         _selectedQuizOption.value = null
         _cardPronunciationResult.value = null
         _voiceErrorMessage.value = null
-        _stableReviewQueue.value = emptyList()
+        _stableReviewQueue.value = reviewQueue.value
     }
 
     fun nextCard() {
+        cancelVoiceCapture()
+        stopAudioPlayback()
         _selectedQuizOption.value = null
         _isCardFlipped.value = false
         _userAnswerText.value = ""
@@ -691,7 +695,7 @@ class MainViewModel(
             _currentCardIndex.value += 1
         } else {
             _currentCardIndex.value = 0
-            _stableReviewQueue.value = emptyList()
+            _stableReviewQueue.value = reviewQueue.value
         }
     }
 
@@ -797,6 +801,18 @@ class MainViewModel(
                 currentTime = currentQueryTimestamp.value
             )
             nextCard()
+        }
+    }
+
+    fun resetCardSrs(card: WordCard) {
+        viewModelScope.launch {
+            repository.submitReview(
+                card = card,
+                rating = 0,
+                responseTyped = null,
+                reviewType = "MANUAL_RESET",
+                currentTime = currentQueryTimestamp.value
+            )
         }
     }
 
@@ -906,12 +922,13 @@ class MainViewModel(
                 translation = trans.trim(),
                 pronunciation = pron.trim().ifEmpty { "Não fornecida" },
                 category = cat.trim().ifEmpty { "Geral" },
-                origin = origin.trim().ifEmpty { "Tupi" },
+                origin = origin.trim().ifEmpty { _selectedLanguage.value },
                 culturalContext = context.trim().ifEmpty { "Cadastrado manualmente." },
                 isUserAdded = true,
                 difficulty = difficulty
             )
             repository.insertWordCard(card)
+            triggerLocalBackup()
         }
     }
 
@@ -993,15 +1010,18 @@ class MainViewModel(
 
         val transcriptionLanguage = if (target == VoiceCaptureTarget.WRITING_ANSWER) "Português" else language
         _isTranscribingAudio.value = true
+        _transcribingTarget.value = target
 
         viewModelScope.launch {
             try {
                 val result = GeminiManager.transcribeAudioWithFishAudio(recordedFile, transcriptionLanguage)
                 _isTranscribingAudio.value = false
+                _transcribingTarget.value = null
 
                 result.onSuccess { spoken ->
                     when (target) {
-                        VoiceCaptureTarget.WRITING_ANSWER -> {
+                        VoiceCaptureTarget.WRITING_ANSWER,
+                        VoiceCaptureTarget.LISTENING_DICTATION -> {
                             _userAnswerText.value = spoken
                         }
                         VoiceCaptureTarget.CARD_PRONUNCIATION -> {
@@ -1025,6 +1045,8 @@ class MainViewModel(
                     }
                 }
             } finally {
+                _isTranscribingAudio.value = false
+                _transcribingTarget.value = null
                 try {
                     recordedFile.delete()
                 } catch (_: Exception) {}
@@ -1343,7 +1365,7 @@ class MainViewModel(
             .replace("[óòôõö]".toRegex(), "o")
             .replace("[úùûü]".toRegex(), "u")
             .replace("ç".toRegex(), "c")
-            .replace("[.,?\\-!]".toRegex(), "")
+            .replace("[.,?\\-!¡¿;:\"']".toRegex(), "")
             .trim()
     }
 

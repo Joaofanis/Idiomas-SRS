@@ -63,23 +63,17 @@ import com.example.ui.viewmodel.ReadingFormat
 import com.example.ui.viewmodel.WordAccuracyItem
 import com.example.ui.viewmodel.StudySummaryData
 import com.example.ui.viewmodel.VoiceCaptureTarget
-import android.speech.tts.TextToSpeech
-import java.util.Locale
 import java.util.Calendar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.io.Serializable
 import kotlin.math.roundToInt
 
-class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
-    private var tts: TextToSpeech? = null
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Inicializa o TTS nativo para permitir "Como falar"
-        tts = TextToSpeech(this, this)
-        
+
         // Inicializa o banco de dados Room e o Repositório de forma síncrona/lazy na Activity principal
         val database = AppDatabase.getDatabase(applicationContext, lifecycleScope)
         val repository = WordRepository(database.wordCardDao())
@@ -113,30 +107,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 }
             }
         }
-    }
-
-    override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            tts?.language = Locale("pt", "BR")
-            tts?.setSpeechRate(0.8f) // Reduz a velocidade para 80% (mais compreensível)
-        }
-    }
-
-    override fun onDestroy() {
-        tts?.stop()
-        tts?.shutdown()
-        super.onDestroy()
-    }
-
-    private fun speakWord(text: String, origin: String) {
-        val locale = when (origin.lowercase().trim()) {
-            "inglês" -> Locale.US
-            "espanhol", "espanha" -> Locale("es", "ES")
-            "italiano", "itália" -> Locale.ITALY
-            else -> Locale("pt", "BR") // Fallback fonético inteligente em Português
-        }
-        tts?.language = locale
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
     }
 }
 
@@ -423,6 +393,7 @@ fun TrainingTab(
     val activeRecordingTarget by viewModel.activeRecordingTarget.collectAsStateWithLifecycle()
     val recordingSeconds by viewModel.recordingSeconds.collectAsStateWithLifecycle()
     val isTranscribing by viewModel.isTranscribingAudio.collectAsStateWithLifecycle()
+    val transcribingTarget by viewModel.transcribingTarget.collectAsStateWithLifecycle()
     val voiceError by viewModel.voiceErrorMessage.collectAsStateWithLifecycle()
     val cardPronunciationResult by viewModel.cardPronunciationResult.collectAsStateWithLifecycle()
 
@@ -516,7 +487,7 @@ fun TrainingTab(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Sua floresta da mente está verde. No momento, nenhum termo indígena está programado para revisão pelo sistema de repetição espaçada.",
+                    text = "Sua floresta da mente está verde. No momento, nenhum termo está programado para revisão pelo sistema de repetição espaçada.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
@@ -749,7 +720,7 @@ fun TrainingTab(
             val isListeningBlind = currentReviewType == "LISTENING" && !isFlipped && selectedQuizOption == null && localCorrect == null
 
             LaunchedEffect(currentCard.id, currentReviewType) {
-                if (currentReviewType == "LISTENING") {
+                if (currentReviewType == "LISTENING" && !isFlipped && selectedQuizOption == null && localCorrect == null) {
                     viewModel.speakText("card_${currentCard.id}", currentCard.word, currentCard.origin)
                 }
             }
@@ -1001,7 +972,8 @@ fun TrainingTab(
                     activeTarget = activeRecordingTarget,
                     isRecording = isRecording,
                     recordingSeconds = recordingSeconds,
-                    isTranscribing = isTranscribing && activeRecordingTarget == null && cardPronunciationResult == null,
+                    isTranscribing = isTranscribing,
+                    transcribingTarget = transcribingTarget,
                     idleLabel = "Treinar Pronúncia (${currentCard.origin})",
                     onStartCapture = { viewModel.startVoiceCapture(VoiceCaptureTarget.CARD_PRONUNCIATION) },
                     onStopCapture = {
@@ -1228,6 +1200,7 @@ fun TrainingTab(
                                     isRecording = isRecording,
                                     recordingSeconds = recordingSeconds,
                                     isTranscribing = isTranscribing,
+                                    transcribingTarget = transcribingTarget,
                                     idleLabel = "Falar resposta em Português",
                                     onStartCapture = { viewModel.startVoiceCapture(VoiceCaptureTarget.WRITING_ANSWER) },
                                     onStopCapture = {
@@ -1667,13 +1640,14 @@ fun TrainingTab(
                                     )
                                     if (localCorrect == null) {
                                         MicCaptureButton(
-                                            target = VoiceCaptureTarget.WRITING_ANSWER,
+                                            target = VoiceCaptureTarget.LISTENING_DICTATION,
                                             activeTarget = activeRecordingTarget,
                                             isRecording = isRecording,
                                             recordingSeconds = recordingSeconds,
                                             isTranscribing = isTranscribing,
-                                            idleLabel = "Ditar termo",
-                                            onStartCapture = { viewModel.startVoiceCapture(VoiceCaptureTarget.WRITING_ANSWER) },
+                                            transcribingTarget = transcribingTarget,
+                                            idleLabel = "Ditar termo em ${currentCard.origin}",
+                                            onStartCapture = { viewModel.startVoiceCapture(VoiceCaptureTarget.LISTENING_DICTATION) },
                                             onStopCapture = {
                                                 viewModel.stopVoiceCaptureAndProcess(
                                                     expectedText = currentCard.word,
@@ -2013,7 +1987,7 @@ fun DictionaryTab(
                             onSpeak = { viewModel.speakText("dict_${card.id}", card.word, card.origin) },
                             onStopAudio = { viewModel.stopAudioPlayback() },
                             onDelete = { viewModel.deleteWordCard(card) },
-                            onResetSrs = { viewModel.manuallySubmitAnswerClassified(card, 0) }
+                            onResetSrs = { viewModel.resetCardSrs(card) }
                         )
                     }
                 }
@@ -3705,6 +3679,7 @@ fun ReadingTab(
     val activeRecordingTarget by viewModel.activeRecordingTarget.collectAsStateWithLifecycle()
     val recordingSeconds by viewModel.recordingSeconds.collectAsStateWithLifecycle()
     val isTranscribing by viewModel.isTranscribingAudio.collectAsStateWithLifecycle()
+    val transcribingTarget by viewModel.transcribingTarget.collectAsStateWithLifecycle()
     val segmentPronunciationResult by viewModel.segmentPronunciationResult.collectAsStateWithLifecycle()
     val voiceConversationMessages by viewModel.voiceConversationMessages.collectAsStateWithLifecycle()
     val isProcessingConversation by viewModel.isProcessingConversation.collectAsStateWithLifecycle()
@@ -4033,6 +4008,7 @@ fun ReadingTab(
                             isRecording = isRecording,
                             recordingSeconds = recordingSeconds,
                             isTranscribing = isTranscribing,
+                            transcribingTarget = transcribingTarget,
                             idleLabel = "Praticar Pronúncia deste Trecho",
                             onStartCapture = { viewModel.startVoiceCapture(VoiceCaptureTarget.SEGMENT_PRONUNCIATION) },
                             onStopCapture = {
@@ -4090,7 +4066,8 @@ fun ReadingTab(
                 onSpeakTutorReply = { key, txt -> viewModel.speakText(key, txt, selectedLanguage, voiceRole = "voice_b") },
                 onStopPlayback = { viewModel.stopAudioPlayback() },
                 onClearConversation = { viewModel.clearVoiceConversation() },
-                onPermissionDenied = { viewModel.cancelVoiceCapture() }
+                onPermissionDenied = { viewModel.cancelVoiceCapture() },
+                transcribingTarget = transcribingTarget
             )
         }
     }

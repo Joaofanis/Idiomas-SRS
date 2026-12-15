@@ -664,20 +664,22 @@ object GeminiManager {
         }
 
         return@withContext try {
-            val bytes = try {
-                attemptSpeech(voiceParam)
-            } catch (e: Exception) {
-                if (voiceParam != null && e.message?.contains("400") == true) {
-                    Log.w(TAG, "Fish Audio s3-pro rejeitou voice='$voiceParam', tentando sem parâmetro voice...")
-                    attemptSpeech(null)
-                } else {
-                    throw e
+            val bytes = kotlinx.coroutines.withTimeoutOrNull(20000) {
+                try {
+                    attemptSpeech(voiceParam)
+                } catch (e: Exception) {
+                    if (voiceParam != null && e.message?.contains("400") == true) {
+                        Log.w(TAG, "Fish Audio s3-pro rejeitou voice='$voiceParam', tentando sem parâmetro voice...")
+                        attemptSpeech(null)
+                    } else {
+                        throw e
+                    }
                 }
             }
             if (bytes != null) {
                 Result.success(bytes)
             } else {
-                Result.failure(Exception("Não foi possível gerar o áudio neural."))
+                Result.failure(Exception("Não foi possível gerar o áudio neural no tempo limite."))
             }
         } catch (e: Exception) {
             Log.w(TAG, "Falha no Fish Audio S3 Pro ($language): ${e.message}")

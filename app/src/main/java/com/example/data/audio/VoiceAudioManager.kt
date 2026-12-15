@@ -163,16 +163,20 @@ class VoiceAudioManager(
 
         if (fileToPlay != null) {
             kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                cont.invokeOnCancellation {
+                    stopPlayback()
+                }
                 playAudioFile(key, fileToPlay, speed) {
                     if (cont.isActive) cont.resumeWith(Result.success(true))
                 }
             }
         } else {
             _lastAudioSourceIsNeural.value = false
-            speakWithLocalTts(key, cleanText, language, speed, null)
-            // Estimativa segura quando fallback local é usado em sequência
-            kotlinx.coroutines.delay((cleanText.length * 65L).coerceIn(1200L, 6500L))
-            true
+            val started = speakWithLocalTts(key, cleanText, language, speed, null)
+            if (started) {
+                kotlinx.coroutines.delay((cleanText.length * 65L).coerceIn(1200L, 6500L))
+            }
+            started
         }
     }
 
@@ -188,7 +192,11 @@ class VoiceAudioManager(
                 setDataSource(file.absolutePath)
                 prepare()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && speed != 1.0f) {
-                    playbackParams = PlaybackParams().setSpeed(speed)
+                    try {
+                        playbackParams = PlaybackParams().setSpeed(speed)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "PlaybackParams não suportado neste dispositivo: ${e.message}")
+                    }
                 }
                 setOnCompletionListener {
                     _playbackState.value = AudioPlaybackState.Idle
@@ -220,11 +228,11 @@ class VoiceAudioManager(
         language: String,
         speed: Float,
         onComplete: (() -> Unit)?
-    ) {
+    ): Boolean {
         if (!isTtsReady || tts == null) {
             _playbackState.value = AudioPlaybackState.Idle
             onComplete?.invoke()
-            return
+            return false
         }
         val locale = when (language.lowercase().trim()) {
             "inglês", "ingles" -> Locale.US
@@ -252,7 +260,13 @@ class VoiceAudioManager(
                 }
             }
         })
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val res = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) ?: TextToSpeech.ERROR
+        if (res == TextToSpeech.ERROR) {
+            _playbackState.value = AudioPlaybackState.Idle
+            onComplete?.invoke()
+            return false
+        }
+        return true
     }
 
     fun stopPlayback() {
