@@ -1,0 +1,6 @@
+{
+  "name": "Idiomas SRS",
+  "description": "App educativo com IA e Repetição Espaçada (SRS). Agora com banco de 400+ palavras essenciais em Inglês, Espanhol e Italiano para aprendizado acelerado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
