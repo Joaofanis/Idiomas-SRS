@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 2,
-  "latestVersionName": "2.8.0",
+  "latestVersionCode": 3,
+  "latestVersionName": "2.8.1",
   "apkUrl": "releases/Idiomas-SRS-v1.0.apk",
-  "releaseNotes": "Sincronização direta com GitHub sem perder progresso SRS, efeitos sonoros offline, ofensiva diária e frases com áudio.",
+  "releaseNotes": "Novos modelos gratuitos OpenRouter (nvidia/nemotron-3.5-lightning:free e ~z-ai/glm-latest:free), validação da chave ao salvar, mascaramento e confirmação visual de atualização.",
   "vocabularyPath": "github_sync/vocabulary_updates.json"
 }

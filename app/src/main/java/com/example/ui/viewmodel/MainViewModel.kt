@@ -119,7 +119,7 @@ class MainViewModel(
     val audioPlaybackState: StateFlow<AudioPlaybackState> = voiceAudioManager.playbackState
     val lastAudioSourceIsNeural: StateFlow<Boolean?> = voiceAudioManager.lastAudioSourceIsNeural
     
-    val appVersion = "2.8.0-github.sync"
+    val appVersion = "${BuildConfig.VERSION_NAME}-github.sync"
 
     private val _userName = MutableStateFlow(prefs.getString("user_name", "Viajante") ?: "Viajante")
     val userName: StateFlow<String> = _userName.asStateFlow()
