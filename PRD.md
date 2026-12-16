@@ -28,6 +28,7 @@ O usuário treina seu vocabulário diariamente em 6 abas dedicadas (`Estudar`, `
 15. **Ofensiva Diária (Streak) e Meta Visual:** Contabiliza dias consecutivos de estudo com base no histórico de revisões, exibindo indicador `🔥 Xd` no cabeçalho e barra de progresso da meta diária personalizável (`5` a `30` revisões/dia) com sistema de níveis por acertos.
 16. **Treino Focado em Difíceis e Atrasadas:** Chips dedicados na aba `Estudar` (`Padrão`, `Difíceis`, `Atrasadas`) e atalho direto ao tocar nos indicadores `Difíceis` ou `Para Hoje` do painel de performance para focar apenas nos termos críticos.
 17. **Frases de Exemplo com Áudio por Palavra:** Nos cartões revelados de estudo e nos itens expandidos do Dicionário, o usuário pode gerar sob demanda (via `xiaomi/mimo-v2-flash:free` / fallback `tngtech/deepseek-r1t2-chimera:free`) uma frase curta contextualizada com tradução e reproduzir seu áudio neural/offline.
+18. **Atualização Direta do GitHub (Sem Reinstalar e Sem Perder Progresso):** Ao configurar o repositório (`usuario/repo`, URL do GitHub ou URL raw `.json`), um botão dedicado (**Atualizar Agora** na aba `Progresso` e **Salvar e Atualizar do GitHub** nas Configurações) busca `github_sync/vocabulary_updates.json` via API raw do GitHub, mesclando novas palavras, traduções, categorias e frases de exemplo no banco Room **sem sobrescrever repetições, intervalos SRS, logs de revisão, ofensiva ou palavras personalizadas**. Também verifica `github_sync/app_manifest.json` contra o `BuildConfig.VERSION_CODE` e exibe banner para download seguro do APK via navegador (`Intent.ACTION_VIEW`) caso haja nova versão compilada.
 
 ### B. Módulo de Leitura Guiada, Diálogos com 2 Vozes e Conversa por Voz com Tutor IA
 Na aba `Leitura`:
@@ -61,7 +62,7 @@ Acompanhamento visual completo e transparente:
 - **Painel Visual de Progresso por Idioma:** Gráfico interativo e responsivo de barras agrupadas apresentando, para cada idioma (Inglês, Espanhol e Italiano), a comparação entre "Palavras Aprendidas" e "Revisões Pendentes", contendo interatividade com tooltip explicativo ao toque do usuário.
 - **Dynamic SRS Word Banks Hub:** Painel interativo agrupando todo o vocabulário cadastrado em bancos por categoria temática e nível de dificuldade, permitindo acionar com um clique o "Foco Seletivo de Estudo".
 - **Estatísticas por Palavra:** Listagem dinâmica das palavras sob atenção ordenadas pela menor taxa de assertividade.
-- **Configurações (⚙️):** Ativação e teste de efeitos sonoros musicais, ajuste de meta diária, gerenciamento da chave gratuita OpenRouter, **Exportar/Importar Backup em arquivo `.json`** (via Storage Access Framework, sem permissões invasivas) e **Guia Interativo do SRS**.
+- **Configurações (⚙️) e Sincronização GitHub:** Ativação e teste de efeitos sonoros musicais, ajuste de meta diária, gerenciamento da chave gratuita OpenRouter, **Sincronização Direta do GitHub** (repositório/branch, botão imediato de atualização e verificação automática opcional ao abrir o app), **Exportar/Importar Backup em arquivo `.json`** (via Storage Access Framework, sem permissões invasivas) e **Guia Interativo do SRS**.
 
 ## 3. Direção Visual e Design (Material 3 - Tema "Vibrant Palette")
 A estética é focada na riqueza linguística, com um toque orgânico, moderno e legível utilizando a paleta "Vibrant Palette":

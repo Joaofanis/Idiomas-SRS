@@ -15,8 +15,11 @@ import com.example.data.audio.SoundEffectsManager
 import com.example.data.audio.VoiceAudioManager
 import com.example.data.model.ReviewLog
 import com.example.data.model.WordCard
+import com.example.BuildConfig
 import com.example.data.model.LanguageProgress
 import com.example.data.model.WordBankProgress
+import com.example.data.repository.GitHubAppUpdateInfo
+import com.example.data.repository.GitHubSyncManager
 import com.example.data.repository.WordBackupHelper
 import com.example.data.repository.WordRepository
 import kotlinx.coroutines.Job
@@ -106,7 +109,7 @@ class MainViewModel(
     val audioPlaybackState: StateFlow<AudioPlaybackState> = voiceAudioManager.playbackState
     val lastAudioSourceIsNeural: StateFlow<Boolean?> = voiceAudioManager.lastAudioSourceIsNeural
     
-    val appVersion = "2.7.0-sound.pro"
+    val appVersion = "2.8.0-github.sync"
 
     private val _userName = MutableStateFlow(prefs.getString("user_name", "Viajante") ?: "Viajante")
     val userName: StateFlow<String> = _userName.asStateFlow()
@@ -137,6 +140,28 @@ class MainViewModel(
 
     private val _backupStatusMessage = MutableStateFlow<String?>(null)
     val backupStatusMessage: StateFlow<String?> = _backupStatusMessage.asStateFlow()
+
+    // --- Sincronização Direta com GitHub (Sem Reinstalar e Sem Perder Progresso) ---
+    private val _githubRepoSource = MutableStateFlow(prefs.getString("github_repo_source", "").orEmpty())
+    val githubRepoSource: StateFlow<String> = _githubRepoSource.asStateFlow()
+
+    private val _githubBranch = MutableStateFlow(prefs.getString("github_branch", "main").orEmpty().ifBlank { "main" })
+    val githubBranch: StateFlow<String> = _githubBranch.asStateFlow()
+
+    private val _autoSyncGitHubOnStart = MutableStateFlow(prefs.getBoolean("github_auto_sync", false))
+    val autoSyncGitHubOnStart: StateFlow<Boolean> = _autoSyncGitHubOnStart.asStateFlow()
+
+    private val _isSyncingGitHub = MutableStateFlow(false)
+    val isSyncingGitHub: StateFlow<Boolean> = _isSyncingGitHub.asStateFlow()
+
+    private val _githubSyncStatus = MutableStateFlow<String?>(null)
+    val githubSyncStatus: StateFlow<String?> = _githubSyncStatus.asStateFlow()
+
+    private val _lastGitHubSyncTimeText = MutableStateFlow(prefs.getString("last_github_sync_text", null))
+    val lastGitHubSyncTimeText: StateFlow<String?> = _lastGitHubSyncTimeText.asStateFlow()
+
+    private val _availableApkUpdate = MutableStateFlow<GitHubAppUpdateInfo?>(null)
+    val availableApkUpdate: StateFlow<GitHubAppUpdateInfo?> = _availableApkUpdate.asStateFlow()
 
     // --- Chave OpenRouter Configurável no App (modelos gratuitos) ---
     private val _hasOpenRouterKey = MutableStateFlow(false)
@@ -1936,6 +1961,9 @@ class MainViewModel(
             kotlinx.coroutines.delay(1500)
             injectMissingEnglishWords()
             autoRestoreUserWordsBackup()
+            if (_autoSyncGitHubOnStart.value && _githubRepoSource.value.isNotBlank()) {
+                syncFromGitHub(silentIfUnconfigured = true)
+            }
         }
     }
 
@@ -2051,6 +2079,107 @@ class MainViewModel(
                 _backupStatusMessage.value = "Importação concluída: ${newToInsert.size} novas e $updatedCount atualizadas."
             } catch (e: Exception) {
                 _backupStatusMessage.value = "Arquivo de backup inválido ou ilegível."
+            }
+        }
+    }
+
+    fun saveGitHubConfig(repoSource: String, branch: String) {
+        val cleanSource = repoSource.trim()
+        val cleanBranch = branch.trim().ifBlank { "main" }
+        _githubRepoSource.value = cleanSource
+        _githubBranch.value = cleanBranch
+        prefs.edit()
+            .putString("github_repo_source", cleanSource)
+            .putString("github_branch", cleanBranch)
+            .apply()
+    }
+
+    fun setAutoSyncGitHubOnStart(enabled: Boolean) {
+        _autoSyncGitHubOnStart.value = enabled
+        prefs.edit().putBoolean("github_auto_sync", enabled).apply()
+    }
+
+    fun clearGitHubSyncStatus() {
+        _githubSyncStatus.value = null
+    }
+
+    fun dismissApkUpdateBanner() {
+        _availableApkUpdate.value = null
+    }
+
+    fun syncFromGitHub(
+        repoOverride: String? = null,
+        branchOverride: String? = null,
+        silentIfUnconfigured: Boolean = false
+    ) {
+        if (_isSyncingGitHub.value) return
+        val source = (repoOverride ?: _githubRepoSource.value).trim()
+        val branch = (branchOverride ?: _githubBranch.value).trim().ifBlank { "main" }
+
+        if (repoOverride != null || branchOverride != null) {
+            saveGitHubConfig(source, branch)
+        }
+
+        if (source.isBlank()) {
+            if (!silentIfUnconfigured) {
+                _githubSyncStatus.value = "Configure seu repositório do GitHub (ex: usuario/Idiomas-SRS) antes de atualizar."
+            }
+            return
+        }
+
+        _isSyncingGitHub.value = true
+        if (!silentIfUnconfigured) {
+            _githubSyncStatus.value = null
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = GitHubSyncManager.syncWithGitHub(
+                sourceInput = source,
+                branchInput = branch,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+                repository = repository
+            )
+            _isSyncingGitHub.value = false
+
+            result.onSuccess { report ->
+                if (report.effectiveBranch != branch) {
+                    _githubBranch.value = report.effectiveBranch
+                    prefs.edit().putString("github_branch", report.effectiveBranch).apply()
+                }
+                _availableApkUpdate.value = report.availableAppUpdate
+
+                val nowFormatted = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date())
+                _lastGitHubSyncTimeText.value = nowFormatted
+                prefs.edit().putString("last_github_sync_text", nowFormatted).apply()
+
+                val summaryMsg = buildString {
+                    when {
+                        report.addedWords > 0 && report.updatedWords > 0 ->
+                            append("Atualizado do GitHub! +${report.addedWords} palavras novas e ${report.updatedWords} atualizadas.")
+                        report.addedWords > 0 ->
+                            append("Atualizado do GitHub! +${report.addedWords} palavras novas adicionadas.")
+                        report.updatedWords > 0 ->
+                            append("Atualizado do GitHub! ${report.updatedWords} palavras enriquecidas.")
+                        else ->
+                            append("Tudo em dia com o GitHub (branch '${report.effectiveBranch}').")
+                    }
+                    append(" Progresso SRS e ofensiva 100% preservados.")
+                    if (report.availableAppUpdate != null) {
+                        append(" Nova versão do APK (${report.availableAppUpdate.versionName}) disponível!")
+                    }
+                }
+                _githubSyncStatus.value = summaryMsg
+
+                if (report.addedWords > 0 || report.updatedWords > 0) {
+                    soundEffectsManager.play(SoundEffectsManager.SoundCue.SUCCESS)
+                    triggerLocalBackup()
+                } else if (report.availableAppUpdate != null) {
+                    soundEffectsManager.play(SoundEffectsManager.SoundCue.LEVEL_UP)
+                }
+            }.onFailure { err ->
+                if (!silentIfUnconfigured) {
+                    _githubSyncStatus.value = err.message ?: "Erro ao conectar ao GitHub. Verifique sua internet e o repositório."
+                }
             }
         }
     }

@@ -1,0 +1,46 @@
+{
+  "catalogVersion": 1,
+  "notes": "Adicione ou edite palavras aqui no GitHub e aperte 'Atualizar do GitHub' no app para sincronizar sem reinstalar e sem perder progresso.",
+  "words": [
+    {
+      "word": "Breakthrough",
+      "translation": "Avanço / Descoberta",
+      "origin": "Inglês",
+      "category": "Trabalho",
+      "pronunciation": "breik-thru",
+      "culturalContext": "Muito usado para descrever uma grande conquista científica, profissional ou pessoal.",
+      "exampleSentence": "This discovery was a major breakthrough for the team.",
+      "exampleTranslation": "Esta descoberta foi um grande avanço para a equipe."
+    },
+    {
+      "word": "Resilience",
+      "translation": "Resiliência",
+      "origin": "Inglês",
+      "category": "Mentalidade",
+      "pronunciation": "ri-zí-li-ens",
+      "culturalContext": "Capacidade de se recuperar rapidamente de dificuldades e manter o foco.",
+      "exampleSentence": "Learning a language requires daily resilience.",
+      "exampleTranslation": "Aprender um idioma exige resiliência diária."
+    },
+    {
+      "word": "Imprescindible",
+      "translation": "Indispensável",
+      "origin": "Espanhol",
+      "category": "Adjetivos",
+      "pronunciation": "im-pres-cin-dí-ble",
+      "culturalContext": "Expressa algo essencial ou obrigatório no dia a dia e no trabalho.",
+      "exampleSentence": "La práctica diaria es imprescindible para hablar con fluidez.",
+      "exampleTranslation": "A prática diária é indispensável para falar com fluência."
+    },
+    {
+      "word": "Traguardo",
+      "translation": "Meta / Linha de chegada",
+      "origin": "Italiano",
+      "category": "Objetivos",
+      "pronunciation": "tra-guár-do",
+      "culturalContext": "Usado tanto em esportes quanto para metas pessoais.",
+      "exampleSentence": "Raggiungere questo traguardo è motivo di orgoglio.",
+      "exampleTranslation": "Alcançar esta meta é motivo de orgulho."
+    }
+  ]
+}

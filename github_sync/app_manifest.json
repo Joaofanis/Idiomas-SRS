@@ -1,0 +1,7 @@
+{
+  "latestVersionCode": 2,
+  "latestVersionName": "2.8.0",
+  "apkUrl": "releases/Idiomas-SRS-v1.0.apk",
+  "releaseNotes": "Sincronização direta com GitHub sem perder progresso SRS, efeitos sonoros offline, ofensiva diária e frases com áudio.",
+  "vocabularyPath": "github_sync/vocabulary_updates.json"
+}

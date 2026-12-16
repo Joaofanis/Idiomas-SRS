@@ -1,5 +1,7 @@
 package com.example
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -131,6 +134,8 @@ fun MainAppScreen(
     val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
     val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
     val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
+    val availableApkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     val navItems = remember {
         listOf(
@@ -225,6 +230,21 @@ fun MainAppScreen(
                 onToggleSound = { viewModel.setSoundEffectsEnabled(!soundEffectsEnabled) },
                 onStreakClick = { activeTab = 5 }
             )
+
+            AnimatedVisibility(visible = availableApkUpdate != null) {
+                availableApkUpdate?.let { updateInfo ->
+                    GitHubApkUpdateBanner(
+                        updateInfo = updateInfo,
+                        onDownloadClick = {
+                            runCatching {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkDownloadUrl))
+                                context.startActivity(intent)
+                            }
+                        },
+                        onDismiss = { viewModel.dismissApkUpdateBanner() }
+                    )
+                }
+            }
 
             Box(
                 modifier = Modifier
@@ -3164,6 +3184,10 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
     val weeklyData by viewModel.weeklyStats.collectAsStateWithLifecycle()
     val topMistakes by viewModel.wordAccuracyList.collectAsStateWithLifecycle()
     val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
+    val githubRepoSource by viewModel.githubRepoSource.collectAsStateWithLifecycle()
+    val lastGitHubSyncTimeText by viewModel.lastGitHubSyncTimeText.collectAsStateWithLifecycle()
+    val isSyncingGitHub by viewModel.isSyncingGitHub.collectAsStateWithLifecycle()
+    val githubSyncStatus by viewModel.githubSyncStatus.collectAsStateWithLifecycle()
     
     var showSettings by remember { mutableStateOf(false) }
 
@@ -3223,6 +3247,18 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
 
         item {
             DailyGoalStreakCard(streakStats = streakStats, compact = false)
+        }
+
+        item(key = "github_quick_sync_section") {
+            GitHubQuickSyncCard(
+                repoSource = githubRepoSource,
+                lastSyncText = lastGitHubSyncTimeText,
+                isSyncing = isSyncingGitHub,
+                syncStatus = githubSyncStatus,
+                onSyncNow = { viewModel.syncFromGitHub() },
+                onOpenSettings = { showSettings = true },
+                onDismissStatus = { viewModel.clearGitHubSyncStatus() }
+            )
         }
 
         // Grelha de Métricas 2x2
@@ -4923,6 +4959,174 @@ fun SettingsTab(viewModel: MainViewModel) {
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+            }
+        }
+
+        item(key = "github_sync_config") {
+            val savedRepo by viewModel.githubRepoSource.collectAsStateWithLifecycle()
+            val savedBranch by viewModel.githubBranch.collectAsStateWithLifecycle()
+            val autoSync by viewModel.autoSyncGitHubOnStart.collectAsStateWithLifecycle()
+            val isSyncing by viewModel.isSyncingGitHub.collectAsStateWithLifecycle()
+            val syncStatus by viewModel.githubSyncStatus.collectAsStateWithLifecycle()
+            val lastSyncText by viewModel.lastGitHubSyncTimeText.collectAsStateWithLifecycle()
+            val apkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
+            val settingsContext = LocalContext.current
+
+            var repoInput by remember(savedRepo) { mutableStateOf(savedRepo) }
+            var branchInput by remember(savedBranch) { mutableStateOf(savedBranch) }
+
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_github_sync_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudSync,
+                            contentDescription = "Atualização via GitHub",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Atualização Direta do GitHub",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = if (!lastSyncText.isNullOrBlank()) "Última sincronização: $lastSyncText"
+                                       else "Atualize palavras e arquivos sem reinstalar e sem perder progresso",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = repoInput,
+                        onValueChange = { repoInput = it },
+                        label = { Text("Repositório ou URL do GitHub") },
+                        placeholder = { Text("usuario/Idiomas-SRS ou https://github.com/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("github_repo_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = branchInput,
+                        onValueChange = { branchInput = it },
+                        label = { Text("Branch") },
+                        placeholder = { Text("main") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("github_branch_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Verificar ao abrir o app", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(
+                                "Busca novidades automaticamente em segundo plano ao iniciar",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = autoSync,
+                            onCheckedChange = { viewModel.setAutoSyncGitHubOnStart(it) },
+                            modifier = Modifier.testTag("github_auto_sync_switch")
+                        )
+                    }
+
+                    if (!syncStatus.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .testTag("github_sync_status_banner"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = syncStatus ?: "",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { viewModel.clearGitHubSyncStatus() },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Fechar status", modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { viewModel.syncFromGitHub(repoOverride = repoInput, branchOverride = branchInput) },
+                        enabled = !isSyncing && repoInput.isNotBlank(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("github_sync_now_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Sincronizando com GitHub...", fontWeight = FontWeight.Bold)
+                        } else {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Salvar e Atualizar do GitHub", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    apkUpdate?.let { update ->
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    settingsContext.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(update.apkDownloadUrl))
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("github_settings_download_apk_btn"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Baixar Novo APK (v${update.versionName})", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Text(
+                        text = "• Conteúdo (palavras/exemplos em github_sync/vocabulary_updates.json): atualiza direto no app sem reinstalar.\n• Código do app: ao atualizar o APK (releases/Idiomas-SRS-v1.0.apk) e github_sync/app_manifest.json, instale por cima sem desinstalar para manter 100% do seu progresso.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

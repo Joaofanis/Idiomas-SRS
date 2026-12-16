@@ -44,8 +44,18 @@ Você pode baixar e instalar o APK diretamente no seu celular Android através d
 ### 5. Aba Gerar (Importação em Massa)
 - Adicione múltiplas palavras separadas por vírgula (em Português ou no idioma estudado) com geração automática de tradução, pronúncia figurada, categoria e contexto cultural.
 
-### 6. Aba Progresso (Estatísticas, Bancos SRS, Backup e Configurações)
-- Painel com ofensiva/meta diária, métricas, gráfico semanal, comparativo por idioma, **Bancos de Vocabulário SRS** e **Configurações (⚙️)** com controle de som, meta diária, chave OpenRouter, **Exportar/Importar Backup em arquivo `.json`** e **Guia do SRS**.
+### 6. Aba Progresso (Estatísticas, Bancos SRS, Sincronização GitHub, Backup e Configurações)
+- Painel com ofensiva/meta diária, métricas, gráfico semanal, comparativo por idioma, **Bancos de Vocabulário SRS**, botão rápido **Atualizar Agora (GitHub)** e **Configurações (⚙️)** com controle de som, meta diária, chave OpenRouter, sincronização com GitHub, **Exportar/Importar Backup em arquivo `.json`** e **Guia do SRS**.
+
+---
+
+## Atualizar Conteúdo e App direto pelo GitHub (Sem Perder Progresso)
+
+Você pode atualizar palavras, exemplos e verificar novas versões direto pelo app:
+
+1. **Conectar uma única vez:** No app instalado, abra **Progresso > ⚙️ Configurações > Atualização Direta do GitHub**, informe seu repositório (ex.: `seu-usuario/Idiomas-SRS` ou a URL do GitHub) e a branch (`main`) e toque em **Salvar e Atualizar do GitHub**.
+2. **Atualizar arquivos sem reinstalar:** Sempre que você editar ou adicionar termos em `github_sync/vocabulary_updates.json` no GitHub, basta tocar em **Atualizar Agora** na aba **Progresso**. As novas palavras e frases entram imediatamente no aplicativo **sem reinstalar e mantendo 100% do seu histórico SRS, ofensiva e palavras próprias**.
+3. **Quando houver alteração de código/telas (APK):** Ao atualizar `releases/Idiomas-SRS-v1.0.apk` e incrementar `latestVersionCode` em `github_sync/app_manifest.json`, o app exibirá automaticamente um aviso com botão para baixar o novo APK pelo navegador. Instalando por cima (sem desinstalar o app atual), todo o banco de dados e progresso permanecem intactos.
 
 ---
 

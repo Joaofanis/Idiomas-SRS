@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.data.model.WordCard
+import com.example.data.repository.GitHubSyncManager
 import com.example.data.repository.WordBackupHelper
 import org.junit.Assert.*
 import org.junit.Test
@@ -48,5 +49,49 @@ class ExampleUnitTest {
     assertEquals(6, restored[0].intervalDays)
     assertEquals("She remained resilient during the challenge.", restored[0].exampleSentence)
     assertEquals("Ela permaneceu resiliente durante o desafio.", restored[0].exampleTranslation)
+  }
+
+  @Test
+  fun githubSync_parsesRepoSlugUrlAndCatalogJson() {
+    val fromSlug = GitHubSyncManager.parseGitHubSource("joaofanis/Idiomas-SRS", "main")
+    assertNotNull(fromSlug)
+    assertEquals("joaofanis", fromSlug!!.owner)
+    assertEquals("Idiomas-SRS", fromSlug.repo)
+    assertEquals("main", fromSlug.branch)
+
+    val fromUrl = GitHubSyncManager.parseGitHubSource("https://github.com/joaofanis/Idiomas-SRS.git", "dev")
+    assertNotNull(fromUrl)
+    assertEquals("joaofanis", fromUrl!!.owner)
+    assertEquals("Idiomas-SRS", fromUrl.repo)
+    assertEquals("dev", fromUrl.branch)
+
+    val catalogJson = """
+      {
+        "catalogVersion": 2,
+        "words": [
+          {
+            "word": "Insight",
+            "translation": "Percepção",
+            "origin": "Inglês",
+            "category": "Trabalho",
+            "exampleSentence": "That was a helpful insight.",
+            "exampleTranslation": "Essa foi uma percepção útil."
+          }
+        ]
+      }
+    """.trimIndent()
+    val entries = GitHubSyncManager.parseVocabularyEntries(catalogJson)
+    assertEquals(1, entries.size)
+    assertEquals("Insight", entries[0].word)
+    assertEquals("Percepção", entries[0].translation)
+    assertEquals(false, entries[0].isUserAdded)
+
+    val apkUrl = GitHubSyncManager.resolveApkDownloadUrl(
+      apkUrlOrPath = "releases/Idiomas-SRS-v1.0.apk",
+      owner = "joaofanis",
+      repo = "Idiomas-SRS",
+      branch = "main"
+    )
+    assertEquals("https://github.com/joaofanis/Idiomas-SRS/raw/main/releases/Idiomas-SRS-v1.0.apk", apkUrl)
   }
 }
