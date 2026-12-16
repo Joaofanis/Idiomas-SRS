@@ -112,6 +112,262 @@ fun SettingsTab(viewModel: MainViewModel) {
             }
         }
 
+        item(key = "openrouter_key_config") {
+            val hasUserOpenRouterKey by viewModel.hasUserOpenRouterKey.collectAsStateWithLifecycle()
+            val hasBuildConfigOpenRouterKey by viewModel.hasBuildConfigOpenRouterKey.collectAsStateWithLifecycle()
+            val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
+            val isTestingApiKey by viewModel.isTestingApiKey.collectAsStateWithLifecycle()
+            val apiKeyTestResultMessage by viewModel.apiKeyTestResultMessage.collectAsStateWithLifecycle()
+            val apiKeyTestIsSuccess by viewModel.apiKeyTestIsSuccess.collectAsStateWithLifecycle()
+            val hasAnyKey = hasUserOpenRouterKey || hasBuildConfigOpenRouterKey
+
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_openrouter_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = when {
+                        apiKeyTestIsSuccess == false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                        hasAnyKey -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                        else -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                    }
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    when {
+                        apiKeyTestIsSuccess == true -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                        apiKeyTestIsSuccess == false -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                        hasAnyKey -> MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                        else -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
+                    }
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VpnKey,
+                            contentDescription = "Chave OpenRouter",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Chave OpenRouter (IA)",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = when {
+                                    hasUserOpenRouterKey ->
+                                        "Chave pessoal: ${com.example.data.security.SecureKeyStoreManager.maskApiKey(savedOpenRouterKey)}"
+                                    hasBuildConfigOpenRouterKey ->
+                                        "Usando apenas chave embutida (sem chave pessoal salva)"
+                                    else ->
+                                        "Nenhuma chave configurada neste aparelho"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (hasAnyKey) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.tertiary
+                            )
+                            if (hasUserOpenRouterKey && hasBuildConfigOpenRouterKey) {
+                                Text(
+                                    text = "Chave embutida na compilação também disponível como reserva.",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        val (badgeLabel, badgeBg, badgeFg, badgeIcon) = when {
+                            isTestingApiKey -> Quadruple(
+                                "Testando",
+                                MaterialTheme.colorScheme.primaryContainer,
+                                MaterialTheme.colorScheme.onPrimaryContainer,
+                                Icons.Default.Sync
+                            )
+                            apiKeyTestIsSuccess == true -> Quadruple(
+                                "Ativa",
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.onPrimary,
+                                Icons.Default.CheckCircle
+                            )
+                            apiKeyTestIsSuccess == false -> Quadruple(
+                                "Erro",
+                                MaterialTheme.colorScheme.error,
+                                MaterialTheme.colorScheme.onError,
+                                Icons.Default.ErrorOutline
+                            )
+                            hasUserOpenRouterKey -> Quadruple(
+                                "Salva",
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                MaterialTheme.colorScheme.onPrimary,
+                                Icons.Default.VerifiedUser
+                            )
+                            hasBuildConfigOpenRouterKey -> Quadruple(
+                                "Embutida",
+                                MaterialTheme.colorScheme.secondaryContainer,
+                                MaterialTheme.colorScheme.onSecondaryContainer,
+                                Icons.Default.Key
+                            )
+                            else -> Quadruple(
+                                "Sem chave",
+                                MaterialTheme.colorScheme.tertiaryContainer,
+                                MaterialTheme.colorScheme.onTertiaryContainer,
+                                Icons.Default.WarningAmber
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = badgeBg,
+                            modifier = Modifier.testTag("openrouter_key_status_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = badgeIcon,
+                                    contentDescription = badgeLabel,
+                                    tint = badgeFg,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = badgeLabel,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = badgeFg
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Modelos gratuitos usados: xiaomi/mimo-v2-flash:free, tngtech/deepseek-r1t2-chimera:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (isTestingApiKey) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                Text(
+                                    text = "Testando chave no OpenRouter...",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    } else if (!apiKeyTestResultMessage.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = when (apiKeyTestIsSuccess) {
+                                true -> MaterialTheme.colorScheme.secondaryContainer
+                                false -> MaterialTheme.colorScheme.errorContainer
+                                null -> MaterialTheme.colorScheme.surfaceVariant
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                when (apiKeyTestIsSuccess) {
+                                    true -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                    false -> MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                    null -> MaterialTheme.colorScheme.outlineVariant
+                                }
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("openrouter_key_test_result"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when (apiKeyTestIsSuccess) {
+                                        true -> Icons.Default.CheckCircle
+                                        false -> Icons.Default.ErrorOutline
+                                        null -> Icons.Default.Info
+                                    },
+                                    contentDescription = null,
+                                    tint = when (apiKeyTestIsSuccess) {
+                                        true -> MaterialTheme.colorScheme.primary
+                                        false -> MaterialTheme.colorScheme.error
+                                        null -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = apiKeyTestResultMessage.orEmpty(),
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = when (apiKeyTestIsSuccess) {
+                                        true -> MaterialTheme.colorScheme.onSecondaryContainer
+                                        false -> MaterialTheme.colorScheme.onErrorContainer
+                                        null -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.openApiKeyDialog() },
+                            enabled = !isTestingApiKey,
+                            modifier = Modifier.weight(1f).testTag("open_api_key_dialog_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = if (hasUserOpenRouterKey) "Alterar chave" else "Configurar chave",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.testConfiguredOpenRouterKey() },
+                            enabled = !isTestingApiKey && hasAnyKey,
+                            modifier = Modifier.weight(1f).testTag("test_openrouter_key_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Testar chave",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "name_config") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -244,144 +500,6 @@ fun SettingsTab(viewModel: MainViewModel) {
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-            }
-        }
-
-        item(key = "openrouter_key_config") {
-            val hasUserOpenRouterKey by viewModel.hasUserOpenRouterKey.collectAsStateWithLifecycle()
-            val hasBuildConfigOpenRouterKey by viewModel.hasBuildConfigOpenRouterKey.collectAsStateWithLifecycle()
-            val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
-            val isTestingApiKey by viewModel.isTestingApiKey.collectAsStateWithLifecycle()
-            val apiKeyTestResultMessage by viewModel.apiKeyTestResultMessage.collectAsStateWithLifecycle()
-            val apiKeyTestIsSuccess by viewModel.apiKeyTestIsSuccess.collectAsStateWithLifecycle()
-            val hasAnyKey = hasUserOpenRouterKey || hasBuildConfigOpenRouterKey
-
-            Card(
-                modifier = Modifier.fillMaxWidth().testTag("settings_openrouter_card"),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (hasAnyKey) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-                                     else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.VpnKey,
-                            contentDescription = "Chave OpenRouter",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Chave OpenRouter (IA Gratuita)",
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = when {
-                                    hasUserOpenRouterKey ->
-                                        "Chave pessoal salva: ${com.example.data.security.SecureKeyStoreManager.maskApiKey(savedOpenRouterKey)}"
-                                    hasBuildConfigOpenRouterKey ->
-                                        "Status: Usando apenas chave embutida na compilação (nenhuma chave pessoal salva)"
-                                    else ->
-                                        "Status: Não configurada neste aparelho"
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (hasAnyKey) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.tertiary
-                            )
-                            if (hasUserOpenRouterKey && hasBuildConfigOpenRouterKey) {
-                                Text(
-                                    text = "Chave embutida na compilação também disponível como reserva.",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = "Modelos gratuitos usados: xiaomi/mimo-v2-flash:free, tngtech/deepseek-r1t2-chimera:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    if (isTestingApiKey) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = "Testando chave...",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    } else if (!apiKeyTestResultMessage.isNullOrBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = when (apiKeyTestIsSuccess) {
-                                true -> MaterialTheme.colorScheme.secondaryContainer
-                                false -> MaterialTheme.colorScheme.errorContainer
-                                null -> MaterialTheme.colorScheme.surfaceVariant
-                            }
-                        ) {
-                            Text(
-                                text = apiKeyTestResultMessage.orEmpty(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
-                                    .testTag("openrouter_key_test_result"),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = when (apiKeyTestIsSuccess) {
-                                    true -> MaterialTheme.colorScheme.onSecondaryContainer
-                                    false -> MaterialTheme.colorScheme.onErrorContainer
-                                    null -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = { viewModel.openApiKeyDialog() },
-                            enabled = !isTestingApiKey,
-                            modifier = Modifier.weight(1f).testTag("open_api_key_dialog_btn"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                if (hasUserOpenRouterKey) "Alterar / Remover" else "Configurar Chave",
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = { viewModel.testConfiguredOpenRouterKey() },
-                            enabled = !isTestingApiKey && hasAnyKey,
-                            modifier = Modifier.weight(1f).testTag("test_openrouter_key_btn"),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                "Testar chave",
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                     }
                 }
@@ -1002,3 +1120,10 @@ fun OpenRouterKeyDialog(
         }
     }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)

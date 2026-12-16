@@ -192,6 +192,12 @@ class MainViewModel(
     private val _apiKeyTestIsSuccess = MutableStateFlow<Boolean?>(null)
     val apiKeyTestIsSuccess: StateFlow<Boolean?> = _apiKeyTestIsSuccess.asStateFlow()
 
+    // Banner global temporário para feedback visual imediato em qualquer aba
+    private val _apiKeyFeedbackBanner = MutableStateFlow<Pair<Boolean, String>?>(null)
+    val apiKeyFeedbackBanner: StateFlow<Pair<Boolean, String>?> = _apiKeyFeedbackBanner.asStateFlow()
+
+    private var apiKeyBannerDismissJob: Job? = null
+
     // --- Módulo de Escrita Criativa ---
     private val _creativeWritingWord = MutableStateFlow<WordCard?>(null)
     val creativeWritingWord: StateFlow<WordCard?> = _creativeWritingWord.asStateFlow()
@@ -911,6 +917,22 @@ class MainViewModel(
         _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
     }
 
+    fun dismissApiKeyFeedbackBanner() {
+        apiKeyBannerDismissJob?.cancel()
+        _apiKeyFeedbackBanner.value = null
+    }
+
+    private fun showGlobalApiKeyBanner(isSuccess: Boolean, message: String, autoDismissMs: Long = 6000L) {
+        apiKeyBannerDismissJob?.cancel()
+        _apiKeyFeedbackBanner.value = isSuccess to message
+        if (autoDismissMs > 0L) {
+            apiKeyBannerDismissJob = viewModelScope.launch {
+                delay(autoDismissMs)
+                _apiKeyFeedbackBanner.value = null
+            }
+        }
+    }
+
     fun saveOpenRouterApiKey(key: String) {
         if (_isTestingApiKey.value) return
         val clean = com.example.data.security.SecureKeyStoreManager.sanitizeApiKey(key)
@@ -936,11 +958,13 @@ class MainViewModel(
                     GeminiManager.setRuntimeOpenRouterKey(clean)
                     _savedOpenRouterKey.value = clean
                     refreshOpenRouterKeyState()
+                    val successMsg = "Chave validada e salva com segurança neste aparelho (${com.example.data.security.SecureKeyStoreManager.maskApiKey(clean)})."
                     _apiKeyDialogError.value = null
                     _apiKeyTestIsSuccess.value = true
-                    _apiKeyTestResultMessage.value = "Chave validada e salva com segurança neste aparelho."
+                    _apiKeyTestResultMessage.value = successMsg
                     _showApiKeyDialog.value = false
                     _writingAiStatusMessage.value = null
+                    showGlobalApiKeyBanner(isSuccess = true, message = successMsg)
                 },
                 onFailure = { err ->
                     val msg = (err as? OpenRouterHttpException)?.detail
@@ -959,19 +983,23 @@ class MainViewModel(
         refreshOpenRouterKeyState()
         _apiKeyDialogError.value = null
         _apiKeyTestIsSuccess.value = null
-        _apiKeyTestResultMessage.value = if (_hasBuildConfigOpenRouterKey.value) {
+        val clearMsg = if (_hasBuildConfigOpenRouterKey.value) {
             "Chave pessoal removida deste aparelho. O app continua com a chave embutida na compilação."
         } else {
             "Chave pessoal removida deste aparelho."
         }
+        _apiKeyTestResultMessage.value = clearMsg
+        showGlobalApiKeyBanner(isSuccess = false, message = clearMsg, autoDismissMs = 5000L)
     }
 
     fun testConfiguredOpenRouterKey() {
         if (_isTestingApiKey.value) return
         val activeKey = _savedOpenRouterKey.value.ifBlank { GeminiManager.getBuildConfigOpenRouterKey() }
         if (activeKey.isBlank()) {
+            val noKeyMsg = "Nenhuma chave configurada para testar."
             _apiKeyTestIsSuccess.value = false
-            _apiKeyTestResultMessage.value = "Nenhuma chave configurada para testar."
+            _apiKeyTestResultMessage.value = noKeyMsg
+            showGlobalApiKeyBanner(isSuccess = false, message = noKeyMsg)
             return
         }
 
@@ -986,6 +1014,7 @@ class MainViewModel(
                 onSuccess = { okMsg ->
                     _apiKeyTestIsSuccess.value = true
                     _apiKeyTestResultMessage.value = okMsg
+                    showGlobalApiKeyBanner(isSuccess = true, message = okMsg)
                 },
                 onFailure = { err ->
                     val msg = (err as? OpenRouterHttpException)?.detail
@@ -993,6 +1022,7 @@ class MainViewModel(
                         ?: "Sem conexão para testar a chave."
                     _apiKeyTestIsSuccess.value = false
                     _apiKeyTestResultMessage.value = msg
+                    showGlobalApiKeyBanner(isSuccess = false, message = msg)
                 }
             )
         }
@@ -1968,9 +1998,11 @@ class MainViewModel(
         _savedOpenRouterKey.value = vaultStatus.key
         refreshOpenRouterKeyState()
         if (vaultStatus.decryptionFailed) {
-            _apiKeyTestIsSuccess.value = false
-            _apiKeyTestResultMessage.value =
+            val decryptWarning =
                 "A chave salva anteriormente não pôde ser decifrada neste aparelho. Informe sua chave novamente."
+            _apiKeyTestIsSuccess.value = false
+            _apiKeyTestResultMessage.value = decryptWarning
+            _apiKeyFeedbackBanner.value = false to decryptWarning
         }
 
         // Coletores reativos iniciados após todas as propriedades estarem prontas

@@ -51,10 +51,13 @@ class ExampleRobolectricTest {
     assertEquals("sk-or-v1-sampletestkey1234", vm.savedOpenRouterKey.value)
     vm.dismissApiKeyDialog()
 
-    // 3. Limpar chave remove chave pessoal e limpa savedOpenRouterKey
+    // 3. Limpar chave remove chave pessoal, limpa savedOpenRouterKey e dispara banner visual
     vm.clearOpenRouterApiKey()
     assertEquals("", vm.savedOpenRouterKey.value)
     assertFalse(vm.hasUserOpenRouterKey.value)
+    assertNotNull(vm.apiKeyFeedbackBanner.value)
+    vm.dismissApiKeyFeedbackBanner()
+    assertNull(vm.apiKeyFeedbackBanner.value)
 
     // 4. Se o ciphertext salvo estiver corrompido, MainViewModel avisa ao iniciar em vez de falhar em silêncio
     app.getSharedPreferences("yvyra_secure_vault", Context.MODE_PRIVATE)
@@ -65,6 +68,7 @@ class ExampleRobolectricTest {
     assertEquals("", vmCorrupted.savedOpenRouterKey.value)
     assertEquals(false, vmCorrupted.apiKeyTestIsSuccess.value)
     assertTrue(vmCorrupted.apiKeyTestResultMessage.value?.contains("não pôde ser decifrada") == true)
+    assertEquals(false, vmCorrupted.apiKeyFeedbackBanner.value?.first)
     vmCorrupted.clearOpenRouterApiKey()
 
     // 5. Mantém verificação de sanitização de repo GitHub

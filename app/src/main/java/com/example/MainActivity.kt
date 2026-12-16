@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,6 +100,7 @@ fun MainAppScreen(
     val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
     val isTestingApiKey by viewModel.isTestingApiKey.collectAsStateWithLifecycle()
     val apiKeyDialogError by viewModel.apiKeyDialogError.collectAsStateWithLifecycle()
+    val apiKeyFeedbackBanner by viewModel.apiKeyFeedbackBanner.collectAsStateWithLifecycle()
     val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
     val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
     val availableApkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
@@ -210,6 +212,62 @@ fun MainAppScreen(
                         },
                         onDismiss = { viewModel.dismissApkUpdateBanner() }
                     )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = apiKeyFeedbackBanner != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                apiKeyFeedbackBanner?.let { (isSuccess, msg) ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("global_api_key_feedback_banner"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSuccess) MaterialTheme.colorScheme.secondaryContainer
+                                else MaterialTheme.colorScheme.errorContainer,
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSuccess) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                            else MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                        ),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isSuccess) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                                contentDescription = if (isSuccess) "Chave válida" else "Aviso sobre chave",
+                                tint = if (isSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = msg,
+                                modifier = Modifier.weight(1f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSuccess) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onErrorContainer
+                            )
+                            IconButton(onClick = { viewModel.dismissApiKeyFeedbackBanner() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Fechar aviso",
+                                    tint = if (isSuccess) MaterialTheme.colorScheme.onSecondaryContainer
+                                           else MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
