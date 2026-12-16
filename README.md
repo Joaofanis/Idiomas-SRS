@@ -75,7 +75,7 @@ O aplicativo utiliza exclusivamente modelos gratuitos via **OpenRouter**, com ca
 O APK publicado no GitHub **não inclui nenhuma chave de API embutida** por segurança. Para usar transcrição de voz, áudio neural e geração por IA no seu celular:
 1. Crie uma chave gratuita no painel da [OpenRouter](https://openrouter.ai/keys).
 2. No app instalado, abra **Progresso > ⚙️ (Configurações) > Configurar Chave OpenRouter** (ou toque em **Configurar** nos avisos das abas de IA/voz).
-3. Cole sua chave — ela fica salva localmente apenas no seu aparelho (`SharedPreferences`).
+3. Cole sua chave — ela é cifrada localmente com **Android Keystore (AES-GCM)** apenas no seu aparelho e bloqueada de backups automáticos em nuvem.
 
 > **Para quem compila pelo código-fonte / AI Studio:** Você também pode definir `OPENROUTER_API_KEY` no painel de **Secrets** (ou `.env` local baseado em `.env.example`, nunca enviado ao Git). Nunca compartilhe publicamente APKs compilados com chaves reais embutidas.
 
@@ -84,9 +84,9 @@ O APK publicado no GitHub **não inclui nenhuma chave de API embutida** por segu
 ## Stack Técnica e Permissões
 
 - **Linguagem e UI:** Kotlin, Jetpack Compose, Material Design 3
-- **Arquitetura e Estado:** MVVM, `ViewModel`, Kotlin Coroutines & `StateFlow`
-- **Persistência:** Room Database (`WordCard` e `ReviewLog`) + cache local de áudio MP3
-- **Rede e Serialização:** Retrofit, OkHttp e Moshi (`ksp`)
+- **Arquitetura e Estado:** MVVM modular (`ui/screens/`), `ViewModel`, motor puro `SrsEngine`, Kotlin Coroutines & `StateFlow`
+- **Persistência e Segurança:** Room Database v3 (migrações seguras `1→2→3`, seed em `assets/initial_vocabulary.json`), cofre **Android Keystore (AES-GCM)** para credenciais locais e cache de áudio MP3
+- **Rede e Serialização:** Retrofit, OkHttp (OpenRouter exclusivo `:free` + GitHub Sync com trava HTTPS/allowlist) e Moshi (`ksp`)
 - **Permissões Android:**
-  - `INTERNET` e `ACCESS_NETWORK_STATE`: comunicação com OpenRouter e detecção de conectividade para fallback offline.
+  - `INTERNET` e `ACCESS_NETWORK_STATE`: comunicação com OpenRouter/GitHub e detecção de conectividade para fallback offline.
   - `RECORD_AUDIO`: solicitada em tempo de execução somente quando o usuário toca para gravar voz (pronúncia, ditado ou conversa).

@@ -1,0 +1,3326 @@
+{
+  "catalogVersion": 1,
+  "words": [
+    {
+      "word": "Apple",
+      "translation": "Maçã",
+      "pronunciation": "Épou",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Banana",
+      "translation": "Banana",
+      "pronunciation": "Banána",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Chair",
+      "translation": "Cadeira",
+      "pronunciation": "Tchéar",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Table",
+      "translation": "Mesa",
+      "pronunciation": "Têibou",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Car",
+      "translation": "Carro",
+      "pronunciation": "Cár",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "House",
+      "translation": "Casa",
+      "pronunciation": "Ráus",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Dog",
+      "translation": "Cachorro",
+      "pronunciation": "Dóg",
+      "category": "Animais",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Cat",
+      "translation": "Gato",
+      "pronunciation": "Quét",
+      "category": "Animais",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Tree",
+      "translation": "Árvore",
+      "pronunciation": "Trí",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Flower",
+      "translation": "Flor",
+      "pronunciation": "Fláuer",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sun",
+      "translation": "Sol",
+      "pronunciation": "Sân",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Moon",
+      "translation": "Lua",
+      "pronunciation": "Mún",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Star",
+      "translation": "Estrela",
+      "pronunciation": "Stár",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Cloud",
+      "translation": "Nuvem",
+      "pronunciation": "Cláud",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Rain",
+      "translation": "Chuva",
+      "pronunciation": "Rêin",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Snow",
+      "translation": "Neve",
+      "pronunciation": "Snou",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Key",
+      "translation": "Chave",
+      "pronunciation": "Quí",
+      "category": "Objetos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Phone",
+      "translation": "Telefone",
+      "pronunciation": "Foun",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Lamp",
+      "translation": "Lâmpada",
+      "pronunciation": "Lémp",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Clock",
+      "translation": "Relógio",
+      "pronunciation": "Clóc",
+      "category": "Objetos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Window",
+      "translation": "Janela",
+      "pronunciation": "Uíndou",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Door",
+      "translation": "Porta",
+      "pronunciation": "Dór",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bag",
+      "translation": "Bolsa",
+      "pronunciation": "Bég",
+      "category": "Acessórios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Watch",
+      "translation": "Relógio de pulso",
+      "pronunciation": "Uótch",
+      "category": "Acessórios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Pen",
+      "translation": "Caneta",
+      "pronunciation": "Pén",
+      "category": "Escritório",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Pencil",
+      "translation": "Lápis",
+      "pronunciation": "Pênsou",
+      "category": "Escritório",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Paper",
+      "translation": "Papel",
+      "pronunciation": "Pêiper",
+      "category": "Escritório",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Computer",
+      "translation": "Computador",
+      "pronunciation": "Compiúter",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Keyboard",
+      "translation": "Teclado",
+      "pronunciation": "Quíbórd",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Screen",
+      "translation": "Tela",
+      "pronunciation": "Scríin",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Water",
+      "translation": "Água",
+      "pronunciation": "Uóter",
+      "category": "Bebidas",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Milk",
+      "translation": "Leite",
+      "pronunciation": "Mílk",
+      "category": "Bebidas",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bread",
+      "translation": "Pão",
+      "pronunciation": "Bréd",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Egg",
+      "translation": "Ovo",
+      "pronunciation": "Ég",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Fish",
+      "translation": "Peixe",
+      "pronunciation": "Físh",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Meat",
+      "translation": "Carne",
+      "pronunciation": "Míit",
+      "category": "Comida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bird",
+      "translation": "Pássaro",
+      "pronunciation": "Bérd",
+      "category": "Animais",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bridge",
+      "translation": "Ponte",
+      "pronunciation": "Brídj",
+      "category": "Construção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "City",
+      "translation": "Cidade",
+      "pronunciation": "Síti",
+      "category": "Geografia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Country",
+      "translation": "País",
+      "pronunciation": "Cântri",
+      "category": "Geografia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Mountain",
+      "translation": "Montanha",
+      "pronunciation": "Maunten",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "River",
+      "translation": "Rio",
+      "pronunciation": "Ríver",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sea",
+      "translation": "Mar",
+      "pronunciation": "Sí",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Beach",
+      "translation": "Praia",
+      "pronunciation": "Bítch",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Map",
+      "translation": "Mapa",
+      "pronunciation": "Mép",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bottle",
+      "translation": "Garrafa",
+      "pronunciation": "Bótou",
+      "category": "Objetos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Wall",
+      "translation": "Parede",
+      "pronunciation": "Uól",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Roof",
+      "translation": "Telhado",
+      "pronunciation": "Rúf",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Floor",
+      "translation": "Chão",
+      "pronunciation": "Flór",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Run",
+      "translation": "Correr",
+      "pronunciation": "Rân",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Walk",
+      "translation": "Andar",
+      "pronunciation": "Uóc",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Eat",
+      "translation": "Comer",
+      "pronunciation": "Íit",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Drink",
+      "translation": "Beber",
+      "pronunciation": "Drínk",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sleep",
+      "translation": "Dormir",
+      "pronunciation": "Slíip",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Speak",
+      "translation": "Falar",
+      "pronunciation": "Spíik",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Read",
+      "translation": "Ler",
+      "pronunciation": "Ríid",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Write",
+      "translation": "Escrever",
+      "pronunciation": "Ráit",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Listen",
+      "translation": "Ouvir",
+      "pronunciation": "Líssen",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Look",
+      "translation": "Olhar",
+      "pronunciation": "Lúk",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "See",
+      "translation": "Ver",
+      "pronunciation": "Síi",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Go",
+      "translation": "Ir",
+      "pronunciation": "Gou",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Come",
+      "translation": "Vir",
+      "pronunciation": "Câm",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Give",
+      "translation": "Dar",
+      "pronunciation": "Guív",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Take",
+      "translation": "Pegar",
+      "pronunciation": "Têic",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Think",
+      "translation": "Pensar",
+      "pronunciation": "Tínk",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Know",
+      "translation": "Saber",
+      "pronunciation": "Nou",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Want",
+      "translation": "Querer",
+      "pronunciation": "Uónt",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Buy",
+      "translation": "Comprar",
+      "pronunciation": "Bái",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sell",
+      "translation": "Vender",
+      "pronunciation": "Sél",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Play",
+      "translation": "Jogar",
+      "pronunciation": "Plêi",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Work",
+      "translation": "Trabalhar",
+      "pronunciation": "Uérc",
+      "category": "Trabalho",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Study",
+      "translation": "Estudar",
+      "pronunciation": "Stádi",
+      "category": "Estudo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Learn",
+      "translation": "Aprender",
+      "pronunciation": "Lérn",
+      "category": "Estudo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Teach",
+      "translation": "Ensinar",
+      "pronunciation": "Tíitch",
+      "category": "Estudo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Travel",
+      "translation": "Viajar",
+      "pronunciation": "Trévou",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Open",
+      "translation": "Abrir",
+      "pronunciation": "Oupen",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Close",
+      "translation": "Fechar",
+      "pronunciation": "Clous",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Wait",
+      "translation": "Esperar",
+      "pronunciation": "Uêit",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Call",
+      "translation": "Chamar",
+      "pronunciation": "Cól",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Ask",
+      "translation": "Perguntar",
+      "pronunciation": "Ésk",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Answer",
+      "translation": "Responder",
+      "pronunciation": "Énser",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Feel",
+      "translation": "Sentir",
+      "pronunciation": "Fíiou",
+      "category": "Emoções",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Remember",
+      "translation": "Lembrar",
+      "pronunciation": "Rimêmber",
+      "category": "Mente",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Forget",
+      "translation": "Esquecer",
+      "pronunciation": "Forguét",
+      "category": "Mente",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Fix",
+      "translation": "Consertar",
+      "pronunciation": "Fícs",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Break",
+      "translation": "Quebrar",
+      "pronunciation": "Brêic",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Help",
+      "translation": "Ajudar",
+      "pronunciation": "Rêlp",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Try",
+      "translation": "Tentar",
+      "pronunciation": "Trái",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Use",
+      "translation": "Usar",
+      "pronunciation": "Iúuz",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Show",
+      "translation": "Mostrar",
+      "pronunciation": "Shou",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Tell",
+      "translation": "Contar",
+      "pronunciation": "Tél",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Leave",
+      "translation": "Sair/Deixar",
+      "pronunciation": "Líiv",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Begin",
+      "translation": "Começar",
+      "pronunciation": "Biguín",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Start",
+      "translation": "Iniciar",
+      "pronunciation": "Stárt",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Finish",
+      "translation": "Terminar",
+      "pronunciation": "Fínish",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Win",
+      "translation": "Vencer",
+      "pronunciation": "Uín",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Lose",
+      "translation": "Perder",
+      "pronunciation": "Lúuz",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Stop",
+      "translation": "Parar",
+      "pronunciation": "Stóp",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Big",
+      "translation": "Grande",
+      "pronunciation": "Bíg",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Small",
+      "translation": "Pequeno",
+      "pronunciation": "Smól",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Fast",
+      "translation": "Rápido",
+      "pronunciation": "Fést",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Slow",
+      "translation": "Lento",
+      "pronunciation": "Slou",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Good",
+      "translation": "Bom",
+      "pronunciation": "Gúd",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bad",
+      "translation": "Ruim",
+      "pronunciation": "Béd",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Happy",
+      "translation": "Feliz",
+      "pronunciation": "Répi",
+      "category": "Emoções",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sad",
+      "translation": "Triste",
+      "pronunciation": "Séd",
+      "category": "Emoções",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "New",
+      "translation": "Novo",
+      "pronunciation": "Niú",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Old",
+      "translation": "Velho",
+      "pronunciation": "Ould",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Easy",
+      "translation": "Fácil",
+      "pronunciation": "Ízi",
+      "category": "Dificuldade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hard",
+      "translation": "Difícil",
+      "pronunciation": "Rárd",
+      "category": "Dificuldade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Cold",
+      "translation": "Frio",
+      "pronunciation": "Could",
+      "category": "Clima",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hot",
+      "translation": "Quente",
+      "pronunciation": "Rót",
+      "category": "Clima",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Smart",
+      "translation": "Inteligente",
+      "pronunciation": "Smárt",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Rich",
+      "translation": "Rico",
+      "pronunciation": "Rítch",
+      "category": "Condição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Poor",
+      "translation": "Pobre",
+      "pronunciation": "Púr",
+      "category": "Condição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Cheap",
+      "translation": "Barato",
+      "pronunciation": "Tchíip",
+      "category": "Valor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Expensive",
+      "translation": "Caro",
+      "pronunciation": "Expênsiv",
+      "category": "Valor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Beautiful",
+      "translation": "Bonito",
+      "pronunciation": "Biútifou",
+      "category": "Estética",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Ugly",
+      "translation": "Feio",
+      "pronunciation": "Âgli",
+      "category": "Estética",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Strong",
+      "translation": "Forte",
+      "pronunciation": "Stróng",
+      "category": "Atributo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Weak",
+      "translation": "Fraco",
+      "pronunciation": "Uíik",
+      "category": "Atributo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Long",
+      "translation": "Longo",
+      "pronunciation": "Lóng",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Short",
+      "translation": "Curto",
+      "pronunciation": "Shórt",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Young",
+      "translation": "Jovem",
+      "pronunciation": "Iâng",
+      "category": "Idade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Tall",
+      "translation": "Alto",
+      "pronunciation": "Tól",
+      "category": "Altura",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Deep",
+      "translation": "Profundo",
+      "pronunciation": "Díip",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Wide",
+      "translation": "Largo",
+      "pronunciation": "Uáid",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Full",
+      "translation": "Cheio",
+      "pronunciation": "Fúl",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Empty",
+      "translation": "Vazio",
+      "pronunciation": "ÊmptI",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Safe",
+      "translation": "Seguro",
+      "pronunciation": "Sêif",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Clean",
+      "translation": "Limpo",
+      "pronunciation": "Clíin",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Dirty",
+      "translation": "Sujo",
+      "pronunciation": "Dérti",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Early",
+      "translation": "Cedo",
+      "pronunciation": "Érli",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Late",
+      "translation": "Tarde",
+      "pronunciation": "Lêit",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bright",
+      "translation": "Brilhante",
+      "pronunciation": "Bráit",
+      "category": "Luz",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Dark",
+      "translation": "Escuro",
+      "pronunciation": "Dárc",
+      "category": "Luz",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sweet",
+      "translation": "Doce",
+      "pronunciation": "Suíit",
+      "category": "Sabor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sour",
+      "translation": "Azedo",
+      "pronunciation": "Sáuer",
+      "category": "Sabor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Brave",
+      "translation": "Corajoso",
+      "pronunciation": "Brêiv",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Angry",
+      "translation": "Bravo",
+      "pronunciation": "Êngri",
+      "category": "Emoções",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Quiet",
+      "translation": "Quieto",
+      "pronunciation": "Quáiet",
+      "category": "Som",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Noisy",
+      "translation": "Barulhento",
+      "pronunciation": "Nóizi",
+      "category": "Som",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Day",
+      "translation": "Dia",
+      "pronunciation": "Dêi",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Night",
+      "translation": "Noite",
+      "pronunciation": "Náit",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Week",
+      "translation": "Semana",
+      "pronunciation": "Uíik",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Month",
+      "translation": "Mês",
+      "pronunciation": "Mânth",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Year",
+      "translation": "Ano",
+      "pronunciation": "Iér",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Morning",
+      "translation": "Manhã",
+      "pronunciation": "Mórnin",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Afternoon",
+      "translation": "Tarde",
+      "pronunciation": "Aftênun",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Evening",
+      "translation": "Fim da tarde",
+      "pronunciation": "Ívnin",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Today",
+      "translation": "Hoje",
+      "pronunciation": "Tudêi",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Tomorrow",
+      "translation": "Amanhã",
+      "pronunciation": "Tumórou",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Father",
+      "translation": "Pai",
+      "pronunciation": "FÁder",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Mother",
+      "translation": "Mãe",
+      "pronunciation": "MÁder",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Son",
+      "translation": "Filho",
+      "pronunciation": "Sân",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Daughter",
+      "translation": "Filha",
+      "pronunciation": "DÓter",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Brother",
+      "translation": "Irmão",
+      "pronunciation": "BRÁder",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sister",
+      "translation": "Irmã",
+      "pronunciation": "SÍster",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Child",
+      "translation": "Criança",
+      "pronunciation": "Tcháild",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Grandmother",
+      "translation": "Avó",
+      "pronunciation": "GRÉND-mÁder",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Grandfather",
+      "translation": "Avô",
+      "pronunciation": "GRÉND-fÁder",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Uncle",
+      "translation": "Tio",
+      "pronunciation": "Âncou",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Aunt",
+      "translation": "Tia",
+      "pronunciation": "Ént",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Cousin",
+      "translation": "Primo",
+      "pronunciation": "Câzen",
+      "category": "Família",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Doctor",
+      "translation": "Médico",
+      "pronunciation": "Dóctor",
+      "category": "Profissão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Nurse",
+      "translation": "Enfermeira",
+      "pronunciation": "Nérs",
+      "category": "Profissão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Teacher",
+      "translation": "Professor",
+      "pronunciation": "Tíitcher",
+      "category": "Profissão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Lawyer",
+      "translation": "Advogado",
+      "pronunciation": "Lóier",
+      "category": "Profissão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Driver",
+      "translation": "Motorista",
+      "pronunciation": "Dráiver",
+      "category": "Profissão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "School",
+      "translation": "Escola",
+      "pronunciation": "Scúul",
+      "category": "Lugares",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hospital",
+      "translation": "Hospital",
+      "pronunciation": "Róspitou",
+      "category": "Lugares",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Store",
+      "translation": "Loja",
+      "pronunciation": "Stór",
+      "category": "Lugares",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Park",
+      "translation": "Parque",
+      "pronunciation": "Párc",
+      "category": "Lugares",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Library",
+      "translation": "Biblioteca",
+      "pronunciation": "Láibrari",
+      "category": "Lugares",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Kitchen",
+      "translation": "Cozinha",
+      "pronunciation": "Quítchen",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Garden",
+      "translation": "Jardim",
+      "pronunciation": "Gárden",
+      "category": "Casa",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Office",
+      "translation": "Escritório",
+      "pronunciation": "Ófiss",
+      "category": "Trabalho",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Street",
+      "translation": "Rua",
+      "pronunciation": "Stríit",
+      "category": "Cidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Forest",
+      "translation": "Floresta",
+      "pronunciation": "Fórest",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Air",
+      "translation": "Ar",
+      "pronunciation": "Ér",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Earth",
+      "translation": "Terra",
+      "pronunciation": "Érth",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Fire",
+      "translation": "Fogo",
+      "pronunciation": "Fáier",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Wood",
+      "translation": "Madeira",
+      "pronunciation": "Uúd",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Ice",
+      "translation": "Gelo",
+      "pronunciation": "Áice",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Gold",
+      "translation": "Ouro",
+      "pronunciation": "Gould",
+      "category": "Riqueza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Silver",
+      "translation": "Prata",
+      "pronunciation": "Sílver",
+      "category": "Riqueza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Shadow",
+      "translation": "Sombra",
+      "pronunciation": "Shédou",
+      "category": "Luz",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Dream",
+      "translation": "Sonho",
+      "pronunciation": "Dríim",
+      "category": "Mente",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Peace",
+      "translation": "Paz",
+      "pronunciation": "Píiss",
+      "category": "Conceitos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hope",
+      "translation": "Esperança",
+      "pronunciation": "Roup",
+      "category": "Conceitos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Love",
+      "translation": "Amor",
+      "pronunciation": "Lâv",
+      "category": "Sentimentos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "War",
+      "translation": "Guerra",
+      "pronunciation": "Uór",
+      "category": "Conceitos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Song",
+      "translation": "Canção",
+      "pronunciation": "Sóng",
+      "category": "Artes",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Health",
+      "translation": "Saúde",
+      "pronunciation": "Rélth",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Life",
+      "translation": "Vida",
+      "pronunciation": "Láif",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Death",
+      "translation": "Morte",
+      "pronunciation": "Dêth",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Power",
+      "translation": "Poder",
+      "pronunciation": "Páuer",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Money",
+      "translation": "Dinheiro",
+      "pronunciation": "Mâni",
+      "category": "Economia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Music",
+      "translation": "Música",
+      "pronunciation": "Miúziq",
+      "category": "Artes",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "History",
+      "translation": "História",
+      "pronunciation": "Rístori",
+      "category": "Conhecimento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Future",
+      "translation": "Futuro",
+      "pronunciation": "Fiútcher",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Past",
+      "translation": "Passado",
+      "pronunciation": "Pést",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Voice",
+      "translation": "Voz",
+      "pronunciation": "Vóis",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Face",
+      "translation": "Rosto",
+      "pronunciation": "Fêis",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Body",
+      "translation": "Corpo",
+      "pronunciation": "Bódi",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hand",
+      "translation": "Mão",
+      "pronunciation": "Rénd",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Finger",
+      "translation": "Dedo",
+      "pronunciation": "Fínguer",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Eye",
+      "translation": "Olho",
+      "pronunciation": "Ái",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Mouth",
+      "translation": "Boca",
+      "pronunciation": "Máuth",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hair",
+      "translation": "Cabelo",
+      "pronunciation": "Rér",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Back",
+      "translation": "Costas",
+      "pronunciation": "Béc",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Leg",
+      "translation": "Perna",
+      "pronunciation": "Lég",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Foot",
+      "translation": "Pé",
+      "pronunciation": "Fút",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Blood",
+      "translation": "Sangue",
+      "pronunciation": "Blâd",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Bone",
+      "translation": "Osso",
+      "pronunciation": "Boun",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Heart",
+      "translation": "Coração",
+      "pronunciation": "Rárt",
+      "category": "Partes do Corpo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Light",
+      "translation": "Luz",
+      "pronunciation": "Láit",
+      "category": "Física",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sound",
+      "translation": "Som",
+      "pronunciation": "Sáund",
+      "category": "Física",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Weight",
+      "translation": "Peso",
+      "pronunciation": "Uêit",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Gas",
+      "translation": "Gás",
+      "pronunciation": "Gés",
+      "category": "Matéria",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Fuel",
+      "translation": "Combustível",
+      "pronunciation": "Fiúou",
+      "category": "Matéria",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Engine",
+      "translation": "Motor",
+      "pronunciation": "Êndjin",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Plane",
+      "translation": "Avião",
+      "pronunciation": "Plêin",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Ship",
+      "translation": "Navio",
+      "pronunciation": "Shíp",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Train",
+      "translation": "Trem",
+      "pronunciation": "Trêin",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Truck",
+      "translation": "Caminhão",
+      "pronunciation": "Trâq",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Bicycle",
+      "translation": "Bicicleta",
+      "pronunciation": "Báisico",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Speed",
+      "translation": "Velocidade",
+      "pronunciation": "Spíid",
+      "category": "Física",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Weather",
+      "translation": "Tempo/Clima",
+      "pronunciation": "UÉder",
+      "category": "Natureza",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Season",
+      "translation": "Estação",
+      "pronunciation": "SÍzen",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Spring",
+      "translation": "Primavera",
+      "pronunciation": "Spríng",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Summer",
+      "translation": "Verão",
+      "pronunciation": "SÂmer",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Autumn",
+      "translation": "Outono",
+      "pronunciation": "Ótem",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Winter",
+      "translation": "Inverno",
+      "pronunciation": "UÍNter",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "North",
+      "translation": "Norte",
+      "pronunciation": "NÓRTH",
+      "category": "Direção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "South",
+      "translation": "Sul",
+      "pronunciation": "SÁUTH",
+      "category": "Direção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "East",
+      "translation": "Leste",
+      "pronunciation": "ÍIST",
+      "category": "Direção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "West",
+      "translation": "Oeste",
+      "pronunciation": "UÉST",
+      "category": "Direção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Top",
+      "translation": "Topo",
+      "pronunciation": "TÓP",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Bottom",
+      "translation": "Fundo/Base",
+      "pronunciation": "BÓtem",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Left",
+      "translation": "Esquerda",
+      "pronunciation": "LÉFT",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Right",
+      "translation": "Direita",
+      "pronunciation": "RÁIT",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Center",
+      "translation": "Centro",
+      "pronunciation": "SÊNter",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Up",
+      "translation": "Cima",
+      "pronunciation": "ÂP",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Down",
+      "translation": "Baixo",
+      "pronunciation": "DÁUN",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Near",
+      "translation": "Perto",
+      "pronunciation": "NÍer",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Far",
+      "translation": "Longe",
+      "pronunciation": "FÁR",
+      "category": "Posição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Road",
+      "translation": "Estrada",
+      "pronunciation": "RÓUD",
+      "category": "Transporte",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Smoke",
+      "translation": "Fumaça",
+      "pronunciation": "SMÓUC",
+      "category": "Matéria",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Steam",
+      "translation": "Vapor",
+      "pronunciation": "STÍIM",
+      "category": "Matéria",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Oil",
+      "translation": "Óleo",
+      "pronunciation": "ÓIL",
+      "category": "Cozinha",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Price",
+      "translation": "Preço",
+      "pronunciation": "PRÁIS",
+      "category": "Economia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Job",
+      "translation": "Emprego",
+      "pronunciation": "DJÓB",
+      "category": "Trabalho",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Company",
+      "translation": "Empresa",
+      "pronunciation": "CÂM-pani",
+      "category": "Trabalho",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Ad",
+      "translation": "Anúncio",
+      "pronunciation": "ÉD",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "News",
+      "translation": "Notícia",
+      "pronunciation": "NIÚZ",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Book",
+      "translation": "Livro",
+      "pronunciation": "BÚUC",
+      "category": "Cultura",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Page",
+      "translation": "Página",
+      "pronunciation": "PÊID-j",
+      "category": "Cultura",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Story",
+      "translation": "História",
+      "pronunciation": "STÓ-ri",
+      "category": "Cultura",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Film",
+      "translation": "Filme",
+      "pronunciation": "FÍUM",
+      "category": "Artes",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Game",
+      "translation": "Jogo",
+      "pronunciation": "GUÊIM",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Sport",
+      "translation": "Esporte",
+      "pronunciation": "SPÓRT",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Ball",
+      "translation": "Bola",
+      "pronunciation": "BÓL",
+      "category": "Lazer",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Color",
+      "translation": "Cor",
+      "pronunciation": "CÂ-lor",
+      "category": "Descrição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Red",
+      "translation": "Vermelho",
+      "pronunciation": "RÉD",
+      "category": "Cor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Blue",
+      "translation": "Azul",
+      "pronunciation": "BLÚ",
+      "category": "Cor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Green",
+      "translation": "Verde",
+      "pronunciation": "GRÍIN",
+      "category": "Cor",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Thin",
+      "translation": "Magro",
+      "pronunciation": "THÍN",
+      "category": "Atributo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Thick",
+      "translation": "Grosso",
+      "pronunciation": "THÍQ",
+      "category": "Atributo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Narrow",
+      "translation": "Estreito",
+      "pronunciation": "NÉ-rou",
+      "category": "Medida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "End",
+      "translation": "Terminar",
+      "pronunciation": "ÉND",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Talk",
+      "translation": "Conversar",
+      "pronunciation": "TÓC",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Find",
+      "translation": "Achar",
+      "pronunciation": "FÁIND",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Lost",
+      "translation": "Perdido",
+      "pronunciation": "LÓST",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Always",
+      "translation": "Sempre",
+      "pronunciation": "ÓLuêiz",
+      "category": "Frequência",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Never",
+      "translation": "Nunca",
+      "pronunciation": "NÉver",
+      "category": "Frequência",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Often",
+      "translation": "Muitas vezes",
+      "pronunciation": "Ófen",
+      "category": "Frequência",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Now",
+      "translation": "Agora",
+      "pronunciation": "NÁU",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Later",
+      "translation": "Mais tarde",
+      "pronunciation": "LÊIter",
+      "category": "Tempo",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Again",
+      "translation": "De novo",
+      "pronunciation": "AguÊN",
+      "category": "Repetição",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Hello",
+      "translation": "Olá",
+      "pronunciation": "RÉLOU",
+      "category": "Saudação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Yes",
+      "translation": "Sim",
+      "pronunciation": "IÉSS",
+      "category": "Afirmação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "No",
+      "translation": "Não",
+      "pronunciation": "NÓU",
+      "category": "Negação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Please",
+      "translation": "Por favor",
+      "pronunciation": "PLÍIZ",
+      "category": "Polidez",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Thanks",
+      "translation": "Obrigado",
+      "pronunciation": "THÊNQS",
+      "category": "Polidez",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Welcome",
+      "translation": "Bem-vindo",
+      "pronunciation": "UÉL-cam",
+      "category": "Saudação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Friend",
+      "translation": "Amigo",
+      "pronunciation": "FRÉND",
+      "category": "Relacionamento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Knowledge",
+      "translation": "Conhecimento",
+      "pronunciation": "Nóledj",
+      "category": "Intelecto",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Experience",
+      "translation": "Experiência",
+      "pronunciation": "Expíriens",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Success",
+      "translation": "Sucesso",
+      "pronunciation": "Suquicéss",
+      "category": "Carreira",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Failure",
+      "translation": "Falha",
+      "pronunciation": "Fêiliur",
+      "category": "Carreira",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Challenge",
+      "translation": "Desafio",
+      "pronunciation": "Tchálendj",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Goal",
+      "translation": "Objetivo",
+      "pronunciation": "Goul",
+      "category": "Planejamento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Purpose",
+      "translation": "Propósito",
+      "pronunciation": "Pérpous",
+      "category": "Vida",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Value",
+      "translation": "Valor",
+      "pronunciation": "Véliu",
+      "category": "Conceitos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Truth",
+      "translation": "Verdade",
+      "pronunciation": "Trúth",
+      "category": "Filosofia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Opinion",
+      "translation": "Opinião",
+      "pronunciation": "Opíniun",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Decision",
+      "translation": "Decisão",
+      "pronunciation": "Decíjun",
+      "category": "Ação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Strategy",
+      "translation": "Estratégia",
+      "pronunciation": "Strátêdji",
+      "category": "Planejamento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Impact",
+      "translation": "Impacto",
+      "pronunciation": "Ímpéct",
+      "category": "Efeito",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Growth",
+      "translation": "Crescimento",
+      "pronunciation": "Gróuth",
+      "category": "Desenvolvimento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Balance",
+      "translation": "Equilíbrio",
+      "pronunciation": "Bálens",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Software",
+      "translation": "Software",
+      "pronunciation": "Sóftuér",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Database",
+      "translation": "Banco de dados",
+      "pronunciation": "Dêitabêis",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Network",
+      "translation": "Rede",
+      "pronunciation": "Nétuérc",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Browser",
+      "translation": "Navegador",
+      "pronunciation": "Bráuzer",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Download",
+      "translation": "Baixar",
+      "pronunciation": "Dáunloud",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Upload",
+      "translation": "Subir/Carregar",
+      "pronunciation": "Âploud",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Connection",
+      "translation": "Conexão",
+      "pronunciation": "Conéquishun",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Security",
+      "translation": "Segurança",
+      "pronunciation": "Sequiúriti",
+      "category": "Segurança",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Privacy",
+      "translation": "Privacidade",
+      "pronunciation": "Práivassi",
+      "category": "Direitos",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Mobile",
+      "translation": "Móvel",
+      "pronunciation": "Móubou",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Signal",
+      "translation": "Sinal",
+      "pronunciation": "Sígnal",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Message",
+      "translation": "Mensagem",
+      "pronunciation": "Méssedj",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Digital",
+      "translation": "Digital",
+      "pronunciation": "Dídjitou",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Virtual",
+      "translation": "Virtual",
+      "pronunciation": "Vértchuou",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Update",
+      "translation": "Atualização",
+      "pronunciation": "Âpdêit",
+      "category": "Tecnologia",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Market",
+      "translation": "Mercado",
+      "pronunciation": "Márquet",
+      "category": "Negócios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Profit",
+      "translation": "Lucro",
+      "pronunciation": "Prófit",
+      "category": "Financeiro",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Loss",
+      "translation": "Prejuízo",
+      "pronunciation": "Lóss",
+      "category": "Financeiro",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Invest",
+      "translation": "Investir",
+      "pronunciation": "Invést",
+      "category": "Financeiro",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Tax",
+      "translation": "Imposto",
+      "pronunciation": "Técs",
+      "category": "Financeiro",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Economy",
+      "translation": "Economia",
+      "pronunciation": "Ecónomi",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Currency",
+      "translation": "Moeda",
+      "pronunciation": "Cérrensi",
+      "category": "Financeiro",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Wealth",
+      "translation": "Riqueza",
+      "pronunciation": "Uélth",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Poverty",
+      "translation": "Pobreza",
+      "pronunciation": "Póverti",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Salary",
+      "translation": "Salário",
+      "pronunciation": "Sálari",
+      "category": "Emprego",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Agreement",
+      "translation": "Acordo",
+      "pronunciation": "Agruíment",
+      "category": "Negócios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Contract",
+      "translation": "Contrato",
+      "pronunciation": "Cóntréct",
+      "category": "Legal",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Client",
+      "translation": "Cliente",
+      "pronunciation": "Cláient",
+      "category": "Negócios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Customer",
+      "translation": "Consumidor",
+      "pronunciation": "Câstomer",
+      "category": "Negócios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Supply",
+      "translation": "Suprimento",
+      "pronunciation": "Suplái",
+      "category": "Negócios",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Scream",
+      "translation": "Gritar",
+      "pronunciation": "Scríim",
+      "category": "Expressão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Whisper",
+      "translation": "Sussurrar",
+      "pronunciation": "Uísper",
+      "category": "Expressão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Laugh",
+      "translation": "Rir",
+      "pronunciation": "Léf",
+      "category": "Expressão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Smile",
+      "translation": "Sorrir",
+      "pronunciation": "Smáil",
+      "category": "Expressão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Crying",
+      "translation": "Chorando",
+      "pronunciation": "Crái-in",
+      "category": "Expressão",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Calm",
+      "translation": "Calmo",
+      "pronunciation": "Cám",
+      "category": "Estado",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Serious",
+      "translation": "Sério",
+      "pronunciation": "Sírious",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Funny",
+      "translation": "Engraçado",
+      "pronunciation": "Fâni",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Kind",
+      "translation": "Gentil",
+      "pronunciation": "Cáind",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Mean",
+      "translation": "Maldoso",
+      "pronunciation": "Míin",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Honest",
+      "translation": "Honesto",
+      "pronunciation": "Ónest",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Loyal",
+      "translation": "Leal",
+      "pronunciation": "Lóiou",
+      "category": "Personalidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Pride",
+      "translation": "Orgulho",
+      "pronunciation": "Práid",
+      "category": "Emoção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Shame",
+      "translation": "Vergonha",
+      "pronunciation": "Shêim",
+      "category": "Emoção",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Airport",
+      "translation": "Aeroporto",
+      "pronunciation": "Érpórt",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Flight",
+      "translation": "Voo",
+      "pronunciation": "Fláit",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Ticket",
+      "translation": "Bilhete",
+      "pronunciation": "Tíquet",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Passport",
+      "translation": "Passaporte",
+      "pronunciation": "Pásspórt",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Luggage",
+      "translation": "Bagagem",
+      "pronunciation": "Lâguēdj",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Border",
+      "translation": "Fronteira",
+      "pronunciation": "Bórder",
+      "category": "Viagem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Citizen",
+      "translation": "Cidadão",
+      "pronunciation": "Sítizen",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Culture",
+      "translation": "Cultura",
+      "pronunciation": "Câltcher",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Tradition",
+      "translation": "Tradição",
+      "pronunciation": "Tradíshun",
+      "category": "Sociedade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Language",
+      "translation": "Língua/Idioma",
+      "pronunciation": "Lénguēdj",
+      "category": "Comunicação",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 1
+    },
+    {
+      "word": "Native",
+      "translation": "Nativo",
+      "pronunciation": "Nêitiv",
+      "category": "Origem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Foreign",
+      "translation": "Estrangeiro",
+      "pronunciation": "Fórein",
+      "category": "Origem",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 3
+    },
+    {
+      "word": "Custom",
+      "translation": "Costume",
+      "pronunciation": "Câstom",
+      "category": "Cultura",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Habit",
+      "translation": "Hábito",
+      "pronunciation": "Rábit",
+      "category": "Comportamento",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Skill",
+      "translation": "Habilidade",
+      "pronunciation": "Squíou",
+      "category": "Capacidade",
+      "origin": "Inglês",
+      "culturalContext": "Palavra fundamental do vocabulário cotidiano de língua inglesa. Essencial para comunicação básica e compreensão de textos variados.",
+      "difficulty": 2
+    },
+    {
+      "word": "Hola",
+      "translation": "Olá",
+      "pronunciation": "Óla",
+      "category": "Saudações",
+      "origin": "Espanhol",
+      "culturalContext": "Cumprimento universal em língua espanhola, falado em mais de 20 países da América Latina e na própria Espanha.",
+      "difficulty": 1
+    },
+    {
+      "word": "Mariposa",
+      "translation": "Borboleta",
+      "pronunciation": "Maripósa",
+      "category": "Animais",
+      "origin": "Espanhol",
+      "culturalContext": "Inseto alado fascinante que representa mutação e beleza lúdica, inspirando canções folclóricas de infância hispano-americanas.",
+      "difficulty": 2
+    },
+    {
+      "word": "Entender",
+      "translation": "Compreender",
+      "pronunciation": "Entendér",
+      "category": "Ações",
+      "origin": "Espanhol",
+      "culturalContext": "Significa apreender o sentido de algo com clareza intelectual, verbo essencial em toda comunicação hispânica.",
+      "difficulty": 3
+    },
+    {
+      "word": "Gracias",
+      "translation": "Obrigado",
+      "pronunciation": "Grácias",
+      "category": "Cultura",
+      "origin": "Espanhol",
+      "culturalContext": "A palavra mágica de gratidão no mundo de fala espanhola, pilar importante no tom amigável e caloroso das relações sociais.",
+      "difficulty": 1
+    },
+    {
+      "word": "Buongiorno",
+      "translation": "Bom dia",
+      "pronunciation": "Buondjórno",
+      "category": "Saudações",
+      "origin": "Italiano",
+      "culturalContext": "Expressão clássico-formal de acolhida usada logo pelo início da manhã em todas as belas províncias italianas.",
+      "difficulty": 1
+    },
+    {
+      "word": "Caffè",
+      "translation": "Café",
+      "pronunciation": "Café",
+      "category": "Alimentos",
+      "origin": "Italiano",
+      "culturalContext": "O café expresso é um ritual sagrado e social de união na Itália, consumido em pé nos bares locais enquanto os italianos conversam.",
+      "difficulty": 1
+    },
+    {
+      "word": "Famiglia",
+      "translation": "Família",
+      "pronunciation": "Família",
+      "category": "Pessoas",
+      "origin": "Italiano",
+      "culturalContext": "Núcleo afetivo fundamental na tradição e cultura cotidiana dos italianos, associada a longos e afetuosos almoços de domingo.",
+      "difficulty": 2
+    },
+    {
+      "word": "Amore",
+      "translation": "Amor",
+      "pronunciation": "Amóre",
+      "category": "Sentimentos",
+      "origin": "Italiano",
+      "culturalContext": "Consagrado internacionalmente na ópera e lirismo italiano como símbolo definitivo das grandes paixões humanas.",
+      "difficulty": 3
+    }
+  ]
+}

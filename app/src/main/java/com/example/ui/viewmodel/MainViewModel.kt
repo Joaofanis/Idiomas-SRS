@@ -521,78 +521,8 @@ class MainViewModel(
         _timeShiftDays,
         _dailyGoalTarget
     ) { logs, shiftDays, goalTarget ->
-        val dayMillis = TimeUnit.DAYS.toMillis(1)
         val simNow = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(shiftDays.toLong())
-
-        fun dayIndexOf(timestamp: Long): Long {
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = timestamp
-                set(Calendar.HOUR_OF_DAY, 0)
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            return cal.timeInMillis / dayMillis
-        }
-
-        val todayIdx = dayIndexOf(simNow)
-        val yesterdayIdx = todayIdx - 1
-        val daySet = logs.map { dayIndexOf(it.timestamp) }.toSet()
-
-        val studiedToday = logs.count { dayIndexOf(it.timestamp) == todayIdx }
-
-        val currentStreak = when {
-            daySet.contains(todayIdx) -> {
-                var count = 0
-                var cursor = todayIdx
-                while (daySet.contains(cursor)) {
-                    count++
-                    cursor--
-                }
-                count
-            }
-            daySet.contains(yesterdayIdx) -> {
-                var count = 0
-                var cursor = yesterdayIdx
-                while (daySet.contains(cursor)) {
-                    count++
-                    cursor--
-                }
-                count
-            }
-            else -> 0
-        }
-
-        var longest = 0
-        if (daySet.isNotEmpty()) {
-            val sortedDays = daySet.sorted()
-            var run = 1
-            longest = 1
-            for (i in 1 until sortedDays.size) {
-                if (sortedDays[i] == sortedDays[i - 1] + 1) {
-                    run++
-                    if (run > longest) longest = run
-                } else {
-                    run = 1
-                }
-            }
-        }
-
-        val totalCorrect = logs.count { it.isCorrect }
-        val xpPerLevel = 10
-        val currentLevel = (totalCorrect / xpPerLevel) + 1
-        val xpInLevel = totalCorrect % xpPerLevel
-
-        StreakStats(
-            currentStreakDays = currentStreak,
-            longestStreakDays = max(longest, currentStreak),
-            studiedTodayCount = studiedToday,
-            dailyGoalTarget = goalTarget,
-            goalCompletedToday = studiedToday >= goalTarget,
-            currentLevel = currentLevel,
-            xpInCurrentLevel = xpInLevel,
-            xpPerLevel = xpPerLevel
-        )
+        com.example.data.srs.SrsEngine.calculateStreak(logs, simNow, goalTarget)
     }
     .flowOn(Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StreakStats())
@@ -951,7 +881,7 @@ class MainViewModel(
 
     fun saveOpenRouterApiKey(key: String) {
         val clean = key.trim()
-        prefs.edit().putString("user_openrouter_api_key", clean).apply()
+        com.example.data.security.SecureKeyStoreManager.saveOpenRouterApiKey(getApplication(), clean)
         GeminiManager.setRuntimeOpenRouterKey(clean)
         _savedOpenRouterKey.value = clean
         _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
@@ -960,7 +890,7 @@ class MainViewModel(
     }
 
     fun clearOpenRouterApiKey() {
-        prefs.edit().remove("user_openrouter_api_key").apply()
+        com.example.data.security.SecureKeyStoreManager.clearOpenRouterApiKey(getApplication())
         GeminiManager.setRuntimeOpenRouterKey("")
         _savedOpenRouterKey.value = ""
         _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
@@ -1874,30 +1804,12 @@ class MainViewModel(
 
     // --- Auxiliares Privados ---
 
-    /**
-     * Importa o vocabulário básico de Inglês se ainda não estiver presente.
-     * Agora usa queries diretas para evitar hangs ou NullPointer durante boots pesados.
-     */
     fun injectMissingEnglishWords() {
-        val currentVersion = 10
-        val savedVersion = prefs.getInt("english_vocab_version", 0)
-        
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                if (savedVersion < currentVersion) {
-                    val repositoryCards = repository.getAllWordCardsSync()
-                    val currentWords = repositoryCards.map { it.word.lowercase().trim() }.toSet()
-                    
-                    val defaultWords = com.example.data.database.EnglishVocabData.getInitialEnglishWords()
-                    val toAdd = defaultWords.filter { !currentWords.contains(it.word.lowercase().trim()) }
-                    
-                    if (toAdd.isNotEmpty()) {
-                        repository.insertWordCards(toAdd)
-                    }
-                    prefs.edit().putInt("english_vocab_version", currentVersion).apply()
-                }
+                repository.seedInitialVocabulary(getApplication())
             } catch (e: Exception) {
-                android.util.Log.e("MainViewModel", "Erro ao injetar palavras: ${e.message}")
+                android.util.Log.e("MainViewModel", "Erro ao semear vocabulário: ${e.message}")
             }
         }
     }
@@ -1935,7 +1847,7 @@ class MainViewModel(
     }
 
     init {
-        val storedKey = prefs.getString("user_openrouter_api_key", "").orEmpty().trim()
+        val storedKey = com.example.data.security.SecureKeyStoreManager.getOpenRouterApiKey(application)
         if (storedKey.isNotEmpty()) {
             GeminiManager.setRuntimeOpenRouterKey(storedKey)
         }

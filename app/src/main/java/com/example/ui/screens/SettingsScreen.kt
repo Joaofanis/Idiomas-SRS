@@ -1,0 +1,844 @@
+package com.example.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ui.components.SrsHelpDialog
+import com.example.ui.viewmodel.MainViewModel
+
+@Composable
+fun SettingsTab(viewModel: MainViewModel) {
+    val userName by viewModel.userName.collectAsStateWithLifecycle()
+    val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
+    val dailyGoalTarget by viewModel.dailyGoalTarget.collectAsStateWithLifecycle()
+    val backupStatusMessage by viewModel.backupStatusMessage.collectAsStateWithLifecycle()
+    val appVersion = viewModel.appVersion
+    
+    var nameInput by remember { mutableStateOf(userName) }
+    var isEditingName by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportVocabularyBackupToUri(uri)
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importVocabularyBackupFromUri(uri)
+        }
+    }
+
+    if (showHelpDialog) {
+        SrsHelpDialog(onDismiss = { showHelpDialog = false })
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item(key = "header_profile") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = userName.take(1).uppercase(),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = "Olá, $userName!",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = "Continue sua jornada linguística",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "name_config") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Configuração do Perfil",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+
+                    if (isEditingName) {
+                        OutlinedTextField(
+                            value = nameInput,
+                            onValueChange = { nameInput = it },
+                            label = { Text("Seu Nome") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            trailingIcon = {
+                                IconButton(onClick = {
+                                    viewModel.updateUserName(nameInput)
+                                    isEditingName = false
+                                }) {
+                                    Icon(Icons.Default.Check, "Salvar nome")
+                                }
+                            }
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { isEditingName = true }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text("Nome de Usuário", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(userName, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                            }
+                            Icon(Icons.Default.Edit, "Editar nome", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "sound_and_goal_config") {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_sound_goal_card"),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Som e Meta Diária",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Efeitos Sonoros Musicais", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                "Tons suaves ao virar card, acertar, errar e bater metas",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = soundEffectsEnabled,
+                            onCheckedChange = { viewModel.setSoundEffectsEnabled(it) },
+                            modifier = Modifier.testTag("settings_sound_switch")
+                        )
+                    }
+
+                    if (soundEffectsEnabled) {
+                        OutlinedButton(
+                            onClick = { viewModel.playTestSoundEffect() },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("test_sound_btn")
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Testar Efeito Sonoro", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Meta Diária de Revisões: $dailyGoalTarget/dia", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(5, 10, 15, 20, 30).forEach { goal ->
+                                val isSelected = dailyGoalTarget == goal
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.setDailyGoalTarget(goal) }
+                                        .testTag("daily_goal_chip_$goal"),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = goal.toString(),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                    else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "openrouter_key_config") {
+            val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_openrouter_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (hasOpenRouterKey) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                     else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VpnKey,
+                            contentDescription = "Chave OpenRouter",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Chave OpenRouter (IA Gratuita)",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = if (hasOpenRouterKey) "Status: Configurada (modelos :free ativos)"
+                                       else "Status: Não configurada neste aparelho",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (hasOpenRouterKey) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Modelos gratuitos usados: xiaomi/mimo-v2-flash:free, tngtech/deepseek-r1t2-chimera:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { viewModel.openApiKeyDialog() },
+                        modifier = Modifier.fillMaxWidth().testTag("open_api_key_dialog_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            if (hasOpenRouterKey) "Alterar ou Remover Chave" else "Configurar Chave OpenRouter",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "github_sync_config") {
+            val savedRepo by viewModel.githubRepoSource.collectAsStateWithLifecycle()
+            val savedBranch by viewModel.githubBranch.collectAsStateWithLifecycle()
+            val autoSync by viewModel.autoSyncGitHubOnStart.collectAsStateWithLifecycle()
+            val isSyncing by viewModel.isSyncingGitHub.collectAsStateWithLifecycle()
+            val syncStatus by viewModel.githubSyncStatus.collectAsStateWithLifecycle()
+            val lastSyncText by viewModel.lastGitHubSyncTimeText.collectAsStateWithLifecycle()
+            val apkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
+            val settingsContext = LocalContext.current
+
+            var repoInput by remember(savedRepo) { mutableStateOf(savedRepo) }
+            var branchInput by remember(savedBranch) { mutableStateOf(savedBranch) }
+
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_github_sync_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CloudSync,
+                            contentDescription = "Atualização via GitHub",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Atualização Direta do GitHub",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = if (!lastSyncText.isNullOrBlank()) "Última sincronização: $lastSyncText"
+                                       else "Atualize palavras e arquivos sem reinstalar e sem perder progresso",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = repoInput,
+                        onValueChange = { repoInput = it },
+                        label = { Text("Repositório ou URL do GitHub") },
+                        placeholder = { Text("usuario/Idiomas-SRS ou https://github.com/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("github_repo_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = branchInput,
+                        onValueChange = { branchInput = it },
+                        label = { Text("Branch") },
+                        placeholder = { Text("main") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("github_branch_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Verificar ao abrir o app", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(
+                                "Busca novidades automaticamente em segundo plano ao iniciar",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = autoSync,
+                            onCheckedChange = { viewModel.setAutoSyncGitHubOnStart(it) },
+                            modifier = Modifier.testTag("github_auto_sync_switch")
+                        )
+                    }
+
+                    if (!syncStatus.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .testTag("github_sync_status_banner"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = syncStatus ?: "",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { viewModel.clearGitHubSyncStatus() },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Fechar status", modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = { viewModel.syncFromGitHub(repoOverride = repoInput, branchOverride = branchInput) },
+                        enabled = !isSyncing && repoInput.isNotBlank(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("github_sync_now_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isSyncing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Sincronizando com GitHub...", fontWeight = FontWeight.Bold)
+                        } else {
+                            Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Salvar e Atualizar do GitHub", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    apkUpdate?.let { update ->
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    settingsContext.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(update.apkDownloadUrl))
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("github_settings_download_apk_btn"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Baixar Novo APK (v${update.versionName})", fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Text(
+                        text = "• Conteúdo (palavras/exemplos em github_sync/vocabulary_updates.json): atualiza direto no app sem reinstalar.\n• Código do app: ao atualizar o APK (releases/Idiomas-SRS-v1.0.apk) e github_sync/app_manifest.json, instale por cima sem desinstalar para manter 100% do seu progresso.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        item(key = "label_system") {
+            Text(
+                text = "Backup e Sistema",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+            )
+        }
+
+        if (backupStatusMessage != null) {
+            item(key = "backup_status_banner") {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("backup_status_banner"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = backupStatusMessage ?: "",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { viewModel.clearBackupStatus() }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Fechar aviso de backup")
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "settings_rows_card") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column {
+                    SettingsRow(
+                        icon = Icons.Default.UploadFile,
+                        title = "Exportar Backup (.json)",
+                        subtitle = "Salvar palavras, exemplos e progresso SRS em arquivo",
+                        onClick = { exportBackupLauncher.launch("idiomas_srs_backup.json") }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                    SettingsRow(
+                        icon = Icons.Default.RestorePage,
+                        title = "Importar Backup (.json)",
+                        subtitle = "Restaurar vocabulário e progresso de outro aparelho",
+                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                    SettingsRow(
+                        icon = Icons.AutoMirrored.Filled.HelpOutline,
+                        title = "Guia do SRS e Ajuda",
+                        subtitle = "Como funcionam revisões, ofensiva e IA gratuita",
+                        onClick = { showHelpDialog = true }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                    SettingsRow(
+                        icon = Icons.Default.CloudDownload,
+                        title = "Importar Palavras Padrão",
+                        subtitle = "Completar vocabulário base de Inglês",
+                        onClick = { viewModel.injectMissingEnglishWords() }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                    SettingsRow(
+                        icon = Icons.Default.Info,
+                        title = "Versão do App",
+                        subtitle = appVersion,
+                        onClick = { showHelpDialog = true }
+                    )
+                }
+            }
+        }
+
+        item(key = "srs_time_machine") {
+            val timeShift by viewModel.timeShiftDays.collectAsStateWithLifecycle()
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("time_machine_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Update,
+                            contentDescription = "Tempo Simulador",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Simulador de Avanço de Tempo (SRS)",
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Simule a passagem do tempo para forçar que palavras agendadas para revisão fiquem prontas para o treino imediato.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    
+                    if (timeShift > 0) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = "Tempo Avançado: +$timeShift dia(s)",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                    
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.advanceTimeByDays(1) },
+                            modifier = Modifier.weight(1f).testTag("advance_1_day_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            Text("+1 Dia", fontSize = 12.sp)
+                        }
+                        Button(
+                            onClick = { viewModel.advanceTimeByDays(3) },
+                            modifier = Modifier.weight(1f).testTag("advance_3_days_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            Text("+3 Dias", fontSize = 12.sp)
+                        }
+                        Button(
+                            onClick = { viewModel.advanceTimeByDays(7) },
+                            modifier = Modifier.weight(1f).testTag("advance_7_days_btn"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            Text("+7 Dias", fontSize = 12.sp)
+                        }
+                    }
+                    
+                    if (timeShift > 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { viewModel.resetTimeShift() },
+                            modifier = Modifier.fillMaxWidth().testTag("reset_time_machine_btn"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Restaurar Tempo Real", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "srs_reset_progress") {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("reset_srs_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f))
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = "Limpar Progresso",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Text(
+                            text = "Limpar Dados e Reiniciar SRS",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Apaga o histórico de todas as revisões manuais e redefine o agendamento de todos os cartões de palavras para novos (para recomeçar os estudos do zero).",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                    )
+                    
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = { viewModel.resetAllSrs() },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().testTag("reset_all_srs_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Zerar Fatores e Agendamento", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        item(key = "footer_settings") {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Idiomas SRS • Repetição Espaçada & IA Gratuita",
+                textAlign = TextAlign.Center,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        Column {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text(subtitle, fontSize = 13.sp, color = Color.Gray)
+        }
+    }
+}
+
+@Composable
+fun OpenRouterMissingKeyBanner(onConfigureClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.VpnKey,
+                contentDescription = "Chave IA",
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Ative os recursos de IA gratuita",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = "Cole sua chave gratuita do OpenRouter para gerar textos, traduções e voz neural.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                )
+            }
+            TextButton(onClick = onConfigureClick) {
+                Text("Configurar", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun OpenRouterKeyDialog(
+    currentKey: String,
+    onSave: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var keyInput by remember(currentKey) { mutableStateOf(currentKey) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Configurar OpenRouter (IA Gratuita)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "O app usa apenas modelos gratuitos (:free). Cole sua chave do OpenRouter (ex: sk-or-v1-...) para salvar localmente neste dispositivo.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = keyInput,
+                    onValueChange = { keyInput = it },
+                    label = { Text("Chave OpenRouter") },
+                    placeholder = { Text("sk-or-v1-...") },
+                    modifier = Modifier.fillMaxWidth().testTag("openrouter_key_input"),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (currentKey.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                onClear()
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("Remover")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancelar")
+                    }
+                    Button(
+                        onClick = { onSave(keyInput) },
+                        enabled = keyInput.isNotBlank(),
+                        modifier = Modifier.weight(1f).testTag("save_openrouter_key_btn")
+                    ) {
+                        Text("Salvar")
+                    }
+                }
+            }
+        }
+    }
+}

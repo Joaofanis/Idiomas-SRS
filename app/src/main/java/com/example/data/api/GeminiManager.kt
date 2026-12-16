@@ -23,10 +23,8 @@ object GeminiManager {
         runtimeOpenRouterKey = key.trim()
     }
 
-    // Verifica se alguma das chaves válidas de OpenRouter ou Gemini está configurada
-    fun isApiKeyConfigured(): Boolean {
-        return getOpenRouterApiKey().isNotEmpty() || getGeminiApiKey().isNotEmpty()
-    }
+    // Verifica se a chave válida de OpenRouter está configurada
+    fun isApiKeyConfigured(): Boolean = getOpenRouterApiKey().isNotEmpty()
 
     fun hasOpenRouterKey(): Boolean = getOpenRouterApiKey().isNotEmpty()
 
@@ -42,60 +40,15 @@ object GeminiManager {
         return ""
     }
 
-    private fun getGeminiApiKey(): String {
-        val gemKey = BuildConfig.GEMINI_API_KEY
-        if (gemKey.isNotEmpty() && gemKey != "MY_GEMINI_API_KEY" && !gemKey.contains("PLACEHOLDER")) {
-            return gemKey
-        }
-        return ""
-    }
-
     /**
-     * Intermediação para chamar modelos baseada na chave disponível.
-     * Prioriza OpenRouter se configurado, caso contrário usa Gemini diretamente.
+     * Intermediação para chamar modelos baseada exclusivamente no OpenRouter (:free).
      */
     private suspend fun callAi(systemInstruction: String, userPrompt: String, useJson: Boolean = false): String {
         val orKey = getOpenRouterApiKey()
-        if (orKey.isNotEmpty()) {
-            return try {
-                callOpenRouter(systemInstruction, userPrompt, useJson)
-            } catch (e: Exception) {
-                // Se OpenRouter falhar e tivermos chave do Gemini, tenta Gemini
-                val gemKey = getGeminiApiKey()
-                if (gemKey.isNotEmpty()) {
-                    Log.w(TAG, "OpenRouter falhou, tentando Gemini direto...")
-                    callGeminiDirect(systemInstruction, userPrompt, useJson)
-                } else {
-                    throw e
-                }
-            }
+        if (orKey.isEmpty()) {
+            throw Exception("OPENROUTER_API_KEY_NOT_CONFIGURED")
         }
-
-        val gemKey = getGeminiApiKey()
-        if (gemKey.isNotEmpty()) {
-            return callGeminiDirect(systemInstruction, userPrompt, useJson)
-        }
-
-        throw Exception("API_KEY_NOT_CONFIGURED")
-    }
-
-    private suspend fun callGeminiDirect(systemInstruction: String, userPrompt: String, useJson: Boolean = false): String {
-        val key = getGeminiApiKey()
-        val request = GenerateContentRequest(
-            contents = listOf(Content(parts = listOf(Part(text = userPrompt)))),
-            systemInstruction = if (systemInstruction.isNotEmpty()) Content(parts = listOf(Part(text = systemInstruction))) else null,
-            generationConfig = GenerationConfig(
-                temperature = if (useJson) 0.1f else 0.5f,
-                responseMimeType = if (useJson) "application/json" else null
-            )
-        )
-        
-        return withContext(Dispatchers.IO) {
-            val response = RetrofitClient.service.generateContent(key, request)
-            val text = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-            if (text.isNullOrEmpty()) throw Exception("Resposta do Gemini vazia")
-            text
-        }
+        return callOpenRouter(systemInstruction, userPrompt, useJson)
     }
 
     private suspend fun callOpenRouter(systemInstruction: String, userPrompt: String, useJson: Boolean = false): String {

@@ -180,8 +180,30 @@ object GitHubSyncManager {
         return "https://github.com/$owner/$repo/raw/$branch/$cleanPath"
     }
 
+    private const val MAX_RESPONSE_BYTES = 5L * 1024L * 1024L // 5 MB
+    private val ALLOWED_HOSTS = setOf("github.com", "raw.githubusercontent.com", "api.github.com")
+
+    fun validateGitHubUrl(url: String): Result<Unit> {
+        val uri = try { java.net.URI(url) } catch (e: Exception) { return Result.failure(e) }
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "https") {
+            return Result.failure(SecurityException("Apenas conexões seguras HTTPS são permitidas para sincronização."))
+        }
+        val host = uri.host?.lowercase().orEmpty()
+        val isAllowedHost = ALLOWED_HOSTS.any { host == it || host.endsWith(".$it") }
+        if (!isAllowedHost) {
+            return Result.failure(SecurityException("Host não autorizado para sincronização ($host). Permitido apenas domínios oficiais do GitHub."))
+        }
+        return Result.success(Unit)
+    }
+
     private fun fetchUrlString(url: String, headers: Map<String, String> = emptyMap()): Result<String> {
         return try {
+            val validation = validateGitHubUrl(url)
+            if (validation.isFailure) {
+                return Result.failure(validation.exceptionOrNull()!!)
+            }
+
             val builder = Request.Builder()
                 .url(url)
                 .cacheControl(CacheControl.FORCE_NETWORK)
@@ -194,7 +216,14 @@ object GitHubSyncManager {
                 if (!response.isSuccessful) {
                     Result.failure(IllegalStateException("HTTP ${response.code}"))
                 } else {
+                    val contentLength = response.body?.contentLength() ?: 0L
+                    if (contentLength > MAX_RESPONSE_BYTES) {
+                        return Result.failure(IllegalStateException("O arquivo de atualização excede o limite seguro de 5 MB."))
+                    }
                     val body = response.body?.string().orEmpty()
+                    if (body.toByteArray(Charsets.UTF_8).size > MAX_RESPONSE_BYTES) {
+                        return Result.failure(IllegalStateException("O arquivo de atualização excede o limite seguro de 5 MB."))
+                    }
                     Result.success(body)
                 }
             }
