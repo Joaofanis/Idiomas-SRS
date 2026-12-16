@@ -248,7 +248,7 @@ fun SettingsTab(viewModel: MainViewModel) {
                     }
 
                     Text(
-                        text = "Modelos gratuitos usados: xiaomi/mimo-v2-flash:free, tngtech/deepseek-r1t2-chimera:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
+                        text = "Modelos gratuitos usados: nvidia/nemotron-3.5-lightning:free, ~z-ai/glm-latest:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

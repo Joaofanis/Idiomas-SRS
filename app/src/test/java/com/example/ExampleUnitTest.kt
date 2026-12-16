@@ -347,5 +347,12 @@ class ExampleUnitTest {
             "Limite do plano gratuito atingido. Aguarde e tente de novo.",
             GeminiManager.mapKeyValidationHttpError(429)
         )
+        assertEquals(
+            listOf(
+                "nvidia/nemotron-3.5-lightning:free",
+                "~z-ai/glm-latest:free"
+            ),
+            GeminiManager.AUTHORIZED_TEXT_FREE_MODELS
+        )
     }
 }

@@ -65,8 +65,8 @@ O aplicativo utiliza exclusivamente modelos gratuitos via **OpenRouter**, com ca
 
 | Função | Modelo / Tecnologia | Observação |
 | :--- | :--- | :--- |
-| **Texto (primário)** | `xiaomi/mimo-v2-flash:free` | Traduções, avaliação de sinônimos, leitura, diálogos e tutor |
-| **Texto (fallback)** | `tngtech/deepseek-r1t2-chimera:free` | Acionado automaticamente se o primário estiver indisponível |
+| **Texto (primário)** | `nvidia/nemotron-3.5-lightning:free` | Traduções, avaliação de sinônimos, leitura, diálogos e tutor |
+| **Texto (fallback)** | `~z-ai/glm-latest:free` | Acionado automaticamente se o primário estiver indisponível |
 | **Voz Neural (TTS)** | `fish-audio/s3-pro:free` | Áudio MP3 com cache local em disco (até 25 MB) |
 | **Transcrição (STT)** | `fish-audio/transcribe-2-pro:free` | Pronúncia, ditado por voz e conversa com tutor |
 | **Fallback Offline de Voz** | Android `TextToSpeech` nativo | Usado automaticamente sem internet, sem chave ou em caso de erro |

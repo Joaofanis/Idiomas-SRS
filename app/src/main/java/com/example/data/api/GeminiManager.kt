@@ -169,15 +169,17 @@ object GeminiManager {
         )
     }
 
+    internal val AUTHORIZED_TEXT_FREE_MODELS = listOf(
+        "nvidia/nemotron-3.5-lightning:free",
+        "~z-ai/glm-latest:free"
+    )
+
     private suspend fun callOpenRouter(systemInstruction: String, userPrompt: String, useJson: Boolean = false): String {
         val key = getOpenRouterApiKey()
         val formattedKey = "Bearer $key"
 
         // Modelos gratuitos de texto autorizados via OpenRouter (ordem estrita de prioridade do PRD)
-        val freeModels = listOf(
-            "xiaomi/mimo-v2-flash:free",
-            "tngtech/deepseek-r1t2-chimera:free"
-        )
+        val freeModels = AUTHORIZED_TEXT_FREE_MODELS
 
         var lastException: Exception? = null
 
