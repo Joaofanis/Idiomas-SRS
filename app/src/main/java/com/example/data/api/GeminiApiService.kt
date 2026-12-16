@@ -4,7 +4,6 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
-import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -48,6 +47,16 @@ interface OpenRouterApiService {
     @Streaming
     suspend fun downloadAudioFile(@Url url: String): Response<ResponseBody>
 
+    // OpenRouter Speech-to-Text JSON com input_audio base64 (/api/v1/audio/transcriptions)
+    @POST
+    suspend fun transcribeOpenRouterAudioJson(
+        @Url url: String,
+        @Header("Authorization") authorization: String,
+        @Header("HTTP-Referer") referer: String = "https://ai.studio/build",
+        @Header("X-Title") title: String = "Idiomas AI SRS",
+        @Body request: OpenRouterTranscriptionJsonRequest
+    ): Response<ResponseBody>
+
     // OpenRouter Speech-to-Text multipart (fish-audio/transcribe-2-pro:free)
     @Multipart
     @POST
@@ -57,9 +66,9 @@ interface OpenRouterApiService {
         @Header("HTTP-Referer") referer: String = "https://ai.studio/build",
         @Header("X-Title") title: String = "Idiomas AI SRS",
         @retrofit2.http.Part file: MultipartBody.Part,
-        @retrofit2.http.Part("model") model: RequestBody,
-        @retrofit2.http.Part("language") language: RequestBody? = null
-    ): Response<OpenRouterTranscriptionResponse>
+        @retrofit2.http.Part model: MultipartBody.Part,
+        @retrofit2.http.Part language: MultipartBody.Part? = null
+    ): Response<ResponseBody>
 
     // Fallback multimodal via chat/completions com input_audio base64
     @POST

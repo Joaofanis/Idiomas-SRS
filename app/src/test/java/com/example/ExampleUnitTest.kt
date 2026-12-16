@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.data.api.GeminiManager
+import com.example.data.audio.VoiceAudioManager
 import com.example.data.model.ReviewLog
 import com.example.data.model.WordCard
 import com.example.data.repository.GitHubSyncManager
@@ -354,5 +355,35 @@ class ExampleUnitTest {
             ),
             GeminiManager.AUTHORIZED_TEXT_FREE_MODELS
         )
+    }
+
+    @Test
+    fun voiceAudio_wavHeaderAndSttResponseParsing() {
+        val header = VoiceAudioManager.buildWavHeader(pcmDataSize = 32000)
+        assertEquals(44, header.size)
+        assertEquals("RIFF", String(header.copyOfRange(0, 4)))
+        assertEquals("WAVE", String(header.copyOfRange(8, 12)))
+        assertEquals("fmt ", String(header.copyOfRange(12, 16)))
+        assertEquals("data", String(header.copyOfRange(36, 40)))
+
+        val standardJson = """{"text":"Hello teacher, how are you?"}"""
+        assertEquals(
+            "Hello teacher, how are you?",
+            GeminiManager.parseTranscriptionResponse(standardJson).getOrNull()
+        )
+
+        val altTranscriptJson = """{"transcript":"Good morning"}"""
+        assertEquals(
+            "Good morning",
+            GeminiManager.parseTranscriptionResponse(altTranscriptJson).getOrNull()
+        )
+
+        val errorJson = """{"error":{"code":400,"message":"Invalid audio format"}}"""
+        val errResult = GeminiManager.parseTranscriptionResponse(errorJson)
+        assertTrue(errResult.isFailure)
+        assertTrue(errResult.exceptionOrNull()?.message?.contains("Invalid audio format") == true)
+
+        val emptyJson = """{"text":"   "}"""
+        assertTrue(GeminiManager.parseTranscriptionResponse(emptyJson).isFailure)
     }
 }

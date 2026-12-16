@@ -204,6 +204,112 @@ fun MicCaptureButton(
 }
 
 @Composable
+fun VoiceErrorInlineCard(
+    error: String,
+    hasOpenRouterKey: Boolean,
+    onConfigureKeyClick: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("voice_inline_error_card"),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ErrorOutline,
+                    contentDescription = "Aviso de voz",
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = error,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Fechar aviso",
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            if (!hasOpenRouterKey && onConfigureKeyClick != null) {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        onConfigureKeyClick()
+                    },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.testTag("voice_inline_config_key_btn")
+                ) {
+                    Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Configurar Chave OpenRouter", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun VoiceSuccessInlinePill(
+    message: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("voice_inline_success_pill"),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.GraphicEq,
+                contentDescription = "Voz reconhecida",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = message,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    }
+}
+
+@Composable
 fun PronunciationFeedbackCard(
     result: PronunciationResult,
     onRetry: () -> Unit,
@@ -467,9 +573,25 @@ fun VoiceConversationPanel(
     onStopPlayback: () -> Unit,
     onClearConversation: () -> Unit,
     onPermissionDenied: () -> Unit,
-    transcribingTarget: VoiceCaptureTarget? = null
+    transcribingTarget: VoiceCaptureTarget? = null,
+    voiceError: String? = null,
+    lastVoiceTarget: VoiceCaptureTarget? = null,
+    hasOpenRouterKey: Boolean = true,
+    onConfigureKeyClick: (() -> Unit)? = null,
+    onDismissVoiceError: () -> Unit = {}
 ) {
     var isExpanded by remember { mutableStateOf(false) }
+    val showConversationError = voiceError != null &&
+        (lastVoiceTarget == null || lastVoiceTarget == VoiceCaptureTarget.VOICE_CONVERSATION)
+    val isConversationRecording = isRecording && activeRecordingTarget == VoiceCaptureTarget.VOICE_CONVERSATION
+    val isConversationTranscribing = isTranscribing &&
+        (transcribingTarget == null || transcribingTarget == VoiceCaptureTarget.VOICE_CONVERSATION)
+
+    LaunchedEffect(isConversationRecording, isConversationTranscribing, isProcessingReply, showConversationError) {
+        if (isConversationRecording || isConversationTranscribing || isProcessingReply || showConversationError) {
+            isExpanded = true
+        }
+    }
 
     Card(
         modifier = Modifier
@@ -610,14 +732,31 @@ fun VoiceConversationPanel(
                         }
                     }
 
-                    if (isProcessingReply) {
+                    if (isConversationTranscribing) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Text("Tutor preparando resposta...", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Text("Escutando e transcrevendo sua fala...", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                         }
+                    } else if (isProcessingReply) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text("Tutor preparando resposta...", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+
+                    if (showConversationError && voiceError != null) {
+                        VoiceErrorInlineCard(
+                            error = voiceError,
+                            hasOpenRouterKey = hasOpenRouterKey,
+                            onConfigureKeyClick = onConfigureKeyClick,
+                            onDismiss = onDismissVoiceError
+                        )
                     }
 
                     Row(

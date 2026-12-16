@@ -1,6 +1,10 @@
 package com.example.data.audio
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.media.PlaybackParams
@@ -10,6 +14,7 @@ import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.example.data.api.GeminiManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,9 +24,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.abs
 
 sealed class AudioPlaybackState {
     object Idle : AudioPlaybackState()
@@ -29,10 +42,16 @@ sealed class AudioPlaybackState {
     data class Playing(val key: String, val isNeural: Boolean) : AudioPlaybackState()
 }
 
+data class RecordingStopResult(
+    val file: File? = null,
+    val errorMessage: String? = null
+)
+
 /**
  * Gerencia reprodução de voz neural (Fish Audio S3 Pro) com cache em disco local,
  * fallback automático para TextToSpeech nativo do Android quando offline ou em erro,
- * e gravação de voz temporária via MediaRecorder para transcrição (Fish Audio Transcribe 2 Pro).
+ * e gravação de voz PCM WAV 16kHz (AudioRecord, com fallback MediaRecorder .m4a)
+ * para transcrição (Fish Audio Transcribe 2 Pro).
  */
 class VoiceAudioManager(
     private val context: Context,
@@ -43,6 +62,67 @@ class VoiceAudioManager(
         private const val TAG = "VoiceAudioManager"
         private const val CACHE_DIR_NAME = "neural_tts_cache"
         private const val MAX_CACHE_BYTES = 25L * 1024L * 1024L // 25 MB
+        internal const val SAMPLE_RATE_HZ = 16000
+        internal const val MIN_PCM_BYTES = 3200L // ~0.1s a 16kHz 16-bit mono
+        internal const val MIN_SILENCE_AMPLITUDE = 8
+
+        internal fun buildWavHeader(
+            pcmDataSize: Int,
+            sampleRate: Int = SAMPLE_RATE_HZ,
+            channels: Short = 1,
+            bitsPerSample: Short = 16
+        ): ByteArray {
+            val safePcmSize = pcmDataSize.coerceAtLeast(0)
+            val totalDataLen = safePcmSize + 36
+            val byteRate = sampleRate * channels * (bitsPerSample / 8)
+            val blockAlign = (channels * (bitsPerSample / 8)).toShort()
+
+            return ByteArray(44).apply {
+                // RIFF chunk descriptor
+                this[0] = 'R'.code.toByte()
+                this[1] = 'I'.code.toByte()
+                this[2] = 'F'.code.toByte()
+                this[3] = 'F'.code.toByte()
+                writeIntLe(this, 4, totalDataLen)
+                this[8] = 'W'.code.toByte()
+                this[9] = 'A'.code.toByte()
+                this[10] = 'V'.code.toByte()
+                this[11] = 'E'.code.toByte()
+
+                // fmt subchunk
+                this[12] = 'f'.code.toByte()
+                this[13] = 'm'.code.toByte()
+                this[14] = 't'.code.toByte()
+                this[15] = ' '.code.toByte()
+                writeIntLe(this, 16, 16) // Subchunk1Size (16 para PCM)
+                writeShortLe(this, 20, 1.toShort()) // AudioFormat = 1 (PCM)
+                writeShortLe(this, 22, channels)
+                writeIntLe(this, 24, sampleRate)
+                writeIntLe(this, 28, byteRate)
+                writeShortLe(this, 32, blockAlign)
+                writeShortLe(this, 34, bitsPerSample)
+
+                // data subchunk
+                this[36] = 'd'.code.toByte()
+                this[37] = 'a'.code.toByte()
+                this[38] = 't'.code.toByte()
+                this[39] = 'a'.code.toByte()
+                writeIntLe(this, 40, safePcmSize)
+            }
+        }
+
+        private fun writeIntLe(buffer: ByteArray, offset: Int, value: Int) {
+            buffer[offset] = (value and 0xff).toByte()
+            buffer[offset + 1] = ((value shr 8) and 0xff).toByte()
+            buffer[offset + 2] = ((value shr 16) and 0xff).toByte()
+            buffer[offset + 3] = ((value shr 24) and 0xff).toByte()
+        }
+
+        private fun writeShortLe(buffer: ByteArray, offset: Int, value: Short) {
+            val v = value.toInt()
+            buffer[offset] = (v and 0xff).toByte()
+            buffer[offset + 1] = ((v shr 8) and 0xff).toByte()
+        }
     }
 
     private val cacheDir = File(context.cacheDir, CACHE_DIR_NAME).apply { mkdirs() }
@@ -50,6 +130,11 @@ class VoiceAudioManager(
     private var isTtsReady = false
     private var mediaPlayer: MediaPlayer? = null
     private var mediaRecorder: MediaRecorder? = null
+    private var audioRecord: AudioRecord? = null
+    private var pcmRecordingJob: Job? = null
+    private val isPcmRecording = AtomicBoolean(false)
+    private val pcmBytesWritten = AtomicLong(0L)
+    private val maxAbsAmplitude = AtomicInteger(0)
     private var currentRecordingFile: File? = null
     private var playbackJob: Job? = null
 
@@ -287,6 +372,107 @@ class VoiceAudioManager(
 
     fun startRecording(): Boolean {
         cancelRecording()
+        val hasMicPermission = ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!hasMicPermission) {
+            Log.w(TAG, "Permissão RECORD_AUDIO ausente ao tentar gravar")
+            return false
+        }
+
+        if (startWavRecording()) {
+            return true
+        }
+        return startFallbackMediaRecorder()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startWavRecording(): Boolean {
+        return try {
+            val minBuffer = AudioRecord.getMinBufferSize(
+                SAMPLE_RATE_HZ,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            if (minBuffer <= 0) return false
+            val bufferSize = (minBuffer * 2).coerceAtLeast(4096)
+
+            var createdRecorder: AudioRecord? = null
+            for (source in listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.MIC)) {
+                val candidate = AudioRecord(
+                    source,
+                    SAMPLE_RATE_HZ,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufferSize
+                )
+                if (candidate.state == AudioRecord.STATE_INITIALIZED) {
+                    createdRecorder = candidate
+                    break
+                } else {
+                    candidate.release()
+                }
+            }
+            val recorder = createdRecorder ?: return false
+
+            val outFile = File(context.cacheDir, "voice_rec_${System.currentTimeMillis()}.wav")
+            FileOutputStream(outFile).use { fos ->
+                fos.write(buildWavHeader(0))
+            }
+
+            pcmBytesWritten.set(0L)
+            maxAbsAmplitude.set(0)
+            isPcmRecording.set(true)
+            recorder.startRecording()
+
+            audioRecord = recorder
+            currentRecordingFile = outFile
+
+            pcmRecordingJob = scope.launch(Dispatchers.IO) {
+                val readBuffer = ByteArray(bufferSize)
+                try {
+                    BufferedOutputStream(FileOutputStream(outFile, true)).use { bos ->
+                        while (isPcmRecording.get()) {
+                            val bytesRead = recorder.read(readBuffer, 0, readBuffer.size)
+                            if (bytesRead > 0) {
+                                bos.write(readBuffer, 0, bytesRead)
+                                pcmBytesWritten.addAndGet(bytesRead.toLong())
+
+                                // Verifica amplitude PCM16 little-endian para detectar microfone mudo/silêncio absoluto
+                                var localPeak = 0
+                                var idx = 0
+                                while (idx + 1 < bytesRead) {
+                                    val low = readBuffer[idx].toInt() and 0xff
+                                    val high = readBuffer[idx + 1].toInt() shl 8
+                                    val sample = (high or low).toShort().toInt()
+                                    val absSample = abs(sample)
+                                    if (absSample > localPeak) localPeak = absSample
+                                    idx += 2
+                                }
+                                var currentMax = maxAbsAmplitude.get()
+                                while (localPeak > currentMax && !maxAbsAmplitude.compareAndSet(currentMax, localPeak)) {
+                                    currentMax = maxAbsAmplitude.get()
+                                }
+                            } else if (bytesRead < 0) {
+                                break
+                            }
+                        }
+                        bos.flush()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Erro durante escrita PCM WAV: ${e.message}")
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Falha ao iniciar AudioRecord WAV, tentando fallback MediaRecorder: ${e.message}")
+            cleanupPcmRecorder()
+            false
+        }
+    }
+
+    private fun startFallbackMediaRecorder(): Boolean {
         return try {
             val outFile = File(context.cacheDir, "voice_rec_${System.currentTimeMillis()}.m4a")
             val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -299,7 +485,7 @@ class VoiceAudioManager(
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-                setAudioSamplingRate(16000)
+                setAudioSamplingRate(SAMPLE_RATE_HZ)
                 setAudioEncodingBitRate(64000)
                 setOutputFile(outFile.absolutePath)
                 prepare()
@@ -315,30 +501,113 @@ class VoiceAudioManager(
         }
     }
 
-    fun stopRecording(): File? {
+    suspend fun stopRecordingResult(): RecordingStopResult {
+        val activePcm = audioRecord
         val file = currentRecordingFile
-        return try {
-            mediaRecorder?.apply {
-                stop()
-                release()
+        if (activePcm != null) {
+            isPcmRecording.set(false)
+            withContext(Dispatchers.IO) {
+                try {
+                    if (activePcm.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                        activePcm.stop()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Erro ao parar AudioRecord: ${e.message}")
+                }
+                withTimeoutOrNull(1200L) {
+                    pcmRecordingJob?.join()
+                }
+                pcmRecordingJob?.cancel()
+                pcmRecordingJob = null
+                try {
+                    activePcm.release()
+                } catch (_: Exception) {}
+                audioRecord = null
+                currentRecordingFile = null
+
+                if (file != null && file.exists()) {
+                    val dataSize = pcmBytesWritten.get().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                    try {
+                        RandomAccessFile(file, "rw").use { raf ->
+                            raf.seek(0)
+                            raf.write(buildWavHeader(dataSize))
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Erro ao atualizar cabeçalho WAV: ${e.message}")
+                    }
+                }
             }
-            mediaRecorder = null
-            currentRecordingFile = null
-            if (file != null && file.exists() && file.length() > 128L) file else {
+
+            val totalPcm = pcmBytesWritten.get()
+            val peak = maxAbsAmplitude.get()
+            return when {
+                file == null || !file.exists() || totalPcm < MIN_PCM_BYTES -> {
+                    file?.delete()
+                    RecordingStopResult(
+                        file = null,
+                        errorMessage = "Áudio muito curto ou vazio. Fale por pelo menos 1 segundo."
+                    )
+                }
+                peak < MIN_SILENCE_AMPLITUDE -> {
+                    file.delete()
+                    RecordingStopResult(
+                        file = null,
+                        errorMessage = "O microfone captou apenas silêncio. Fale mais perto do microfone e tente novamente."
+                    )
+                }
+                else -> RecordingStopResult(file = file)
+            }
+        }
+
+        // Fallback MediaRecorder (.m4a)
+        return withContext(Dispatchers.IO) {
+            try {
+                mediaRecorder?.apply {
+                    stop()
+                    release()
+                }
+                mediaRecorder = null
+                currentRecordingFile = null
+                if (file != null && file.exists() && file.length() > 256L) {
+                    RecordingStopResult(file = file)
+                } else {
+                    file?.delete()
+                    RecordingStopResult(
+                        file = null,
+                        errorMessage = "Áudio muito curto ou vazio. Fale por pelo menos 1 segundo."
+                    )
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Falha ao parar gravação (áudio muito curto?): ${e.message}")
+                try { mediaRecorder?.release() } catch (_: Exception) {}
+                mediaRecorder = null
+                currentRecordingFile = null
                 file?.delete()
-                null
+                RecordingStopResult(
+                    file = null,
+                    errorMessage = "Áudio muito curto ou vazio. Segure ou fale por pelo menos 1 segundo."
+                )
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "Falha ao parar gravação (áudio muito curto?): ${e.message}")
-            mediaRecorder?.release()
-            mediaRecorder = null
-            currentRecordingFile = null
-            file?.delete()
-            null
         }
     }
 
+    private fun cleanupPcmRecorder() {
+        isPcmRecording.set(false)
+        pcmRecordingJob?.cancel()
+        pcmRecordingJob = null
+        try {
+            audioRecord?.let {
+                if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                    try { it.stop() } catch (_: Exception) {}
+                }
+                it.release()
+            }
+        } catch (_: Exception) {}
+        audioRecord = null
+    }
+
     fun cancelRecording() {
+        cleanupPcmRecorder()
         try {
             mediaRecorder?.let {
                 try { it.stop() } catch (_: Exception) {}

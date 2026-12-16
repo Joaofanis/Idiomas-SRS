@@ -843,6 +843,12 @@ class MainViewModel(
     private val _voiceErrorMessage = MutableStateFlow<String?>(null)
     val voiceErrorMessage: StateFlow<String?> = _voiceErrorMessage.asStateFlow()
 
+    private val _lastVoiceTarget = MutableStateFlow<VoiceCaptureTarget?>(null)
+    val lastVoiceTarget: StateFlow<VoiceCaptureTarget?> = _lastVoiceTarget.asStateFlow()
+
+    private val _voiceFeedbackSuccess = MutableStateFlow<Pair<VoiceCaptureTarget, String>?>(null)
+    val voiceFeedbackSuccess: StateFlow<Pair<VoiceCaptureTarget, String>?> = _voiceFeedbackSuccess.asStateFlow()
+
     private val _cardPronunciationResult = MutableStateFlow<PronunciationResult?>(null)
     val cardPronunciationResult: StateFlow<PronunciationResult?> = _cardPronunciationResult.asStateFlow()
 
@@ -1142,6 +1148,8 @@ class MainViewModel(
         _selectedQuizOption.value = null
         _cardPronunciationResult.value = null
         _voiceErrorMessage.value = null
+        _voiceFeedbackSuccess.value = null
+        _lastVoiceTarget.value = null
         _sessionCorrectCount.value = 0
         _sessionWrongCount.value = 0
         _sessionCompletionSummary.value = null
@@ -1168,6 +1176,8 @@ class MainViewModel(
         _culturalExplanation.value = null
         _cardPronunciationResult.value = null
         _voiceErrorMessage.value = null
+        _voiceFeedbackSuccess.value = null
+        _lastVoiceTarget.value = null
 
         val queue = _stableReviewQueue.value
         if (queue.isNotEmpty() && _currentCardIndex.value < queue.size - 1) {
@@ -1563,6 +1573,8 @@ class MainViewModel(
         if (_isRecording.value || _isTranscribingAudio.value) return
         stopAudioPlayback()
         _voiceErrorMessage.value = null
+        _voiceFeedbackSuccess.value = null
+        _lastVoiceTarget.value = target
         if (target == VoiceCaptureTarget.CARD_PRONUNCIATION) {
             _cardPronunciationResult.value = null
         } else if (target == VoiceCaptureTarget.SEGMENT_PRONUNCIATION) {
@@ -1571,7 +1583,7 @@ class MainViewModel(
 
         val started = voiceAudioManager.startRecording()
         if (!started) {
-            _voiceErrorMessage.value = "Não foi possível iniciar o microfone. Verifique a permissão."
+            _voiceErrorMessage.value = "Não foi possível iniciar o microfone. Verifique a permissão de gravação do app."
             return
         }
 
@@ -1588,6 +1600,7 @@ class MainViewModel(
                     if (_recordingSeconds.value >= 25) {
                         // Limite automático de segurança de 25s
                         cancelVoiceCapture()
+                        _lastVoiceTarget.value = target
                         _voiceErrorMessage.value = "Gravação encerrada no limite de 25 segundos. Tente falar trechos mais curtos."
                     }
                 }
@@ -1602,30 +1615,37 @@ class MainViewModel(
         if (!_isRecording.value) return
         recordingTimerJob?.cancel()
         val target = _activeRecordingTarget.value
+        _lastVoiceTarget.value = target
         _isRecording.value = false
         _activeRecordingTarget.value = null
-
-        val recordedFile = voiceAudioManager.stopRecording()
-        if (recordedFile == null) {
-            _voiceErrorMessage.value = "Áudio muito curto ou vazio. Segure ou fale por pelo menos 1 segundo."
-            return
-        }
+        _recordingSeconds.value = 0
 
         val transcriptionLanguage = if (target == VoiceCaptureTarget.WRITING_ANSWER) "Português" else language
         _isTranscribingAudio.value = true
         _transcribingTarget.value = target
 
         viewModelScope.launch {
+            var recordedFile: java.io.File? = null
             try {
+                val stopResult = voiceAudioManager.stopRecordingResult()
+                recordedFile = stopResult.file
+                if (recordedFile == null) {
+                    _voiceErrorMessage.value = stopResult.errorMessage
+                        ?: "Áudio muito curto ou vazio. Segure ou fale por pelo menos 1 segundo."
+                    return@launch
+                }
+
                 val result = GeminiManager.transcribeAudioWithFishAudio(recordedFile, transcriptionLanguage)
                 _isTranscribingAudio.value = false
                 _transcribingTarget.value = null
 
                 result.onSuccess { spoken ->
+                    _voiceErrorMessage.value = null
                     when (target) {
                         VoiceCaptureTarget.WRITING_ANSWER,
                         VoiceCaptureTarget.LISTENING_DICTATION -> {
                             _userAnswerText.value = spoken
+                            _voiceFeedbackSuccess.value = target to "Ouvido: \"$spoken\""
                         }
                         VoiceCaptureTarget.CARD_PRONUNCIATION -> {
                             val expected = expectedText.orEmpty()
@@ -1643,17 +1663,23 @@ class MainViewModel(
                 }.onFailure { err ->
                     _voiceErrorMessage.value = friendlyAiErrorMessage(
                         err,
-                        fallback = "Não foi possível transcrever o áudio. Verifique sua conexão."
+                        fallback = "Não foi possível transcrever o áudio. Verifique sua conexão e tente novamente."
                     )
                 }
             } finally {
                 _isTranscribingAudio.value = false
                 _transcribingTarget.value = null
                 try {
-                    recordedFile.delete()
+                    recordedFile?.delete()
                 } catch (_: Exception) {}
             }
         }
+    }
+
+    fun reportVoicePermissionDenied(target: VoiceCaptureTarget) {
+        cancelVoiceCapture()
+        _lastVoiceTarget.value = target
+        _voiceErrorMessage.value = "Permissão de microfone negada. Libere o microfone nas configurações do Android para falar."
     }
 
     fun cancelVoiceCapture() {
@@ -1666,6 +1692,7 @@ class MainViewModel(
 
     fun clearVoiceError() {
         _voiceErrorMessage.value = null
+        _voiceFeedbackSuccess.value = null
     }
 
     fun clearPronunciationResult() {

@@ -14,8 +14,8 @@ android {
     applicationId = "com.aistudio.idiomas_srs.fnyoqw"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
-    versionName = "2.8.1"
+    versionCode = 5
+    versionName = "2.8.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

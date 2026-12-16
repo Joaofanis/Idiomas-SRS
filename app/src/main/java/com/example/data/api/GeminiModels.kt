@@ -96,8 +96,16 @@ data class OpenRouterSpeechUrlResponse(
 )
 
 @JsonClass(generateAdapter = true)
+data class OpenRouterTranscriptionJsonRequest(
+    val model: String,
+    @param:Json(name = "input_audio") val inputAudio: OpenRouterInputAudio,
+    val language: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class OpenRouterTranscriptionResponse(
-    val text: String? = null
+    val text: String? = null,
+    val error: OpenRouterApiError? = null
 )
 
 @JsonClass(generateAdapter = true)

@@ -836,9 +836,83 @@ object GeminiManager {
         }
     }
 
+    internal fun parseTranscriptionResponse(rawBody: String?): Result<String> {
+        val raw = rawBody?.trim().orEmpty()
+        if (raw.isEmpty()) {
+            return Result.failure(Exception("Resposta vazia do serviço de transcrição."))
+        }
+
+        val parsed = runCatching {
+            RetrofitClient.manualMoshi.adapter(OpenRouterTranscriptionResponse::class.java).fromJson(raw)
+        }.getOrNull()
+        if (parsed?.error != null) {
+            return Result.failure(
+                OpenRouterHttpException(
+                    parsed.error.code ?: 500,
+                    parsed.error.message ?: "Erro OpenRouter"
+                )
+            )
+        }
+        val primaryText = parsed?.text?.trim()
+        if (!primaryText.isNullOrEmpty()) {
+            return Result.success(primaryText)
+        }
+
+        val jsonMap = runCatching {
+            val mapType = com.squareup.moshi.Types.newParameterizedType(
+                Map::class.java,
+                String::class.java,
+                Any::class.java
+            )
+            RetrofitClient.manualMoshi.adapter<Map<String, Any?>>(mapType).fromJson(raw)
+        }.getOrNull()
+        if (jsonMap != null) {
+            val errObj = jsonMap["error"] as? Map<*, *>
+            if (errObj != null) {
+                val errMsg = (errObj["message"] as? String)?.trim().orEmpty().ifBlank { "Erro OpenRouter" }
+                val errCode = (errObj["code"] as? Number)?.toInt() ?: 500
+                return Result.failure(OpenRouterHttpException(errCode, errMsg))
+            }
+
+            for (field in listOf("text", "transcript", "transcription", "output_text")) {
+                val value = (jsonMap[field] as? String)?.trim()
+                if (!value.isNullOrEmpty() && !value.equals("null", ignoreCase = true)) {
+                    return Result.success(value)
+                }
+            }
+
+            val dataObj = jsonMap["data"] as? Map<*, *>
+            if (dataObj != null) {
+                for (field in listOf("text", "transcript")) {
+                    val value = (dataObj[field] as? String)?.trim()
+                    if (!value.isNullOrEmpty() && !value.equals("null", ignoreCase = true)) {
+                        return Result.success(value)
+                    }
+                }
+            }
+
+            val choices = jsonMap["choices"] as? List<*>
+            val firstChoice = choices?.firstOrNull() as? Map<*, *>
+            val message = firstChoice?.get("message") as? Map<*, *>
+            val choiceText = (message?.get("content") as? String)?.trim()
+            if (!choiceText.isNullOrEmpty() && !choiceText.equals("null", ignoreCase = true)) {
+                return Result.success(choiceText)
+            }
+
+            return Result.failure(Exception("Não foi possível reconhecer fala no áudio."))
+        }
+
+        // Caso o endpoint retorne texto puro (response_format=text)
+        return if (!raw.startsWith("{") && !raw.startsWith("<")) {
+            Result.success(raw)
+        } else {
+            Result.failure(Exception("Não foi possível interpretar a transcrição recebida."))
+        }
+    }
+
     /**
-     * Transcrição de áudio (STT) via OpenRouter usando o modelo gratuito autorizado fish-audio/transcribe-2-pro:free.
-     * Tenta primeiro o endpoint dedicado /audio/transcriptions e faz fallback para /chat/completions com input_audio.
+     * Transcrição de áudio (STT) via OpenRouter usando o modelo gratuito autorizado fish-audio/transcribe-2-pro:free
+     * exclusivamente no endpoint dedicado /api/v1/audio/transcriptions (JSON input_audio + fallback multipart).
      */
     suspend fun transcribeAudioWithFishAudio(
         audioFile: File,
@@ -852,6 +926,8 @@ object GeminiManager {
             return@withContext Result.failure(Exception("Arquivo de áudio inválido ou vazio."))
         }
 
+        val sttUrl = "https://openrouter.ai/api/v1/audio/transcriptions"
+        val sttModel = "fish-audio/transcribe-2-pro:free"
         val formattedKey = if (key.startsWith("Bearer ", ignoreCase = true)) key else "Bearer $key"
         val langCode = when (language.lowercase().trim()) {
             "inglês", "ingles" -> "en"
@@ -860,92 +936,103 @@ object GeminiManager {
             "português", "portugues" -> "pt"
             else -> "en"
         }
-        val audioExt = audioFile.extension.lowercase().ifBlank { "m4a" }
+        val audioExt = audioFile.extension.lowercase().ifBlank { "wav" }
         val mimeType = when (audioExt) {
             "wav" -> "audio/wav"
             "mp3" -> "audio/mpeg"
             else -> "audio/mp4"
         }
 
-        // Tentativa 1: Endpoint dedicado /api/v1/audio/transcriptions
+        var lastError: Throwable? = null
+
+        // Tentativa 1: JSON com input_audio base64 no endpoint /api/v1/audio/transcriptions (padrão OpenRouter STT)
         try {
+            val base64Audio = Base64.encodeToString(audioFile.readBytes(), Base64.NO_WRAP)
+            var jsonResp = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                RetrofitClient.service.transcribeOpenRouterAudioJson(
+                    url = sttUrl,
+                    authorization = formattedKey,
+                    request = OpenRouterTranscriptionJsonRequest(
+                        model = sttModel,
+                        inputAudio = OpenRouterInputAudio(data = base64Audio, format = audioExt),
+                        language = langCode
+                    )
+                )
+            } ?: throw SocketTimeoutException("Timeout (45s) ao aguardar transcrição no OpenRouter.")
+
+            if (!jsonResp.isSuccessful && jsonResp.code() in setOf(400, 422)) {
+                val firstErr = parseOpenRouterErrorBody(jsonResp.errorBody()?.string())
+                Log.w(TAG, "STT JSON com language falhou (HTTP ${jsonResp.code()}: $firstErr); tentando sem language...")
+                jsonResp = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                    RetrofitClient.service.transcribeOpenRouterAudioJson(
+                        url = sttUrl,
+                        authorization = formattedKey,
+                        request = OpenRouterTranscriptionJsonRequest(
+                            model = sttModel,
+                            inputAudio = OpenRouterInputAudio(data = base64Audio, format = audioExt),
+                            language = null
+                        )
+                    )
+                } ?: throw SocketTimeoutException("Timeout (45s) ao aguardar transcrição no OpenRouter.")
+            }
+
+            if (jsonResp.isSuccessful) {
+                val rawBody = runCatching { jsonResp.body()?.string() }.getOrNull()
+                val parsed = parseTranscriptionResponse(rawBody)
+                if (parsed.isSuccess) {
+                    return@withContext parsed
+                }
+                lastError = parsed.exceptionOrNull()
+            } else {
+                val errDetail = parseOpenRouterErrorBody(jsonResp.errorBody()?.string())
+                    .ifBlank { jsonResp.message().ifBlank { "HTTP ${jsonResp.code()}" } }
+                val httpErr = OpenRouterHttpException(jsonResp.code(), errDetail)
+                Log.w(TAG, "STT JSON /audio/transcriptions HTTP ${jsonResp.code()}: $errDetail")
+                if (jsonResp.code() in setOf(401, 402, 403)) {
+                    return@withContext Result.failure(httpErr)
+                }
+                lastError = httpErr
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "STT JSON /audio/transcriptions falhou (${e.message}), tentando multipart...")
+            lastError = e
+        }
+
+        // Tentativa 2: Multipart no mesmo endpoint /api/v1/audio/transcriptions
+        return@withContext try {
             val fileReqBody = audioFile.asRequestBody(mimeType.toMediaType())
             val filePart = MultipartBody.Part.createFormData("file", audioFile.name, fileReqBody)
-            val modelBody = "fish-audio/transcribe-2-pro:free".toRequestBody("text/plain".toMediaType())
-            val langBody = langCode.toRequestBody("text/plain".toMediaType())
+            val modelPart = MultipartBody.Part.createFormData("model", sttModel)
 
-            val response = RetrofitClient.service.transcribeOpenRouterAudio(
-                url = "https://openrouter.ai/api/v1/audio/transcriptions",
-                authorization = formattedKey,
-                file = filePart,
-                model = modelBody,
-                language = langBody
+            val response = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                RetrofitClient.service.transcribeOpenRouterAudio(
+                    url = sttUrl,
+                    authorization = formattedKey,
+                    file = filePart,
+                    model = modelPart,
+                    language = null
+                )
+            } ?: return@withContext Result.failure(
+                lastError ?: SocketTimeoutException("Timeout (45s) ao aguardar transcrição no OpenRouter.")
             )
+
             if (response.isSuccessful) {
-                val text = response.body()?.text?.trim()
-                if (!text.isNullOrEmpty()) {
-                    return@withContext Result.success(text)
+                val rawBody = runCatching { response.body()?.string() }.getOrNull()
+                val parsed = parseTranscriptionResponse(rawBody)
+                if (parsed.isSuccess) {
+                    parsed
+                } else {
+                    Result.failure(lastError ?: parsed.exceptionOrNull() ?: Exception("Não foi possível transcrever o áudio."))
                 }
             } else {
                 val errDetail = parseOpenRouterErrorBody(response.errorBody()?.string())
-                Log.w(TAG, "Endpoint /audio/transcriptions HTTP ${response.code()}: $errDetail")
-                if (response.code() == 401) {
-                    return@withContext Result.failure(OpenRouterHttpException(401, errDetail))
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Endpoint /audio/transcriptions falhou (${e.message}), tentando /chat/completions com input_audio...")
-        }
-
-        // Tentativa 2: Multimodal /api/v1/chat/completions com input_audio base64
-        return@withContext try {
-            val base64Audio = Base64.encodeToString(audioFile.readBytes(), Base64.NO_WRAP)
-            val multimodalReq = OpenRouterMultimodalRequest(
-                model = "fish-audio/transcribe-2-pro:free",
-                messages = listOf(
-                    OpenRouterMultimodalMessage(
-                        role = "user",
-                        content = listOf(
-                            OpenRouterContentPart(
-                                type = "text",
-                                text = "Transcribe exactly what is spoken in this $language ($langCode) audio. Return only the transcribed text."
-                            ),
-                            OpenRouterContentPart(
-                                type = "input_audio",
-                                inputAudio = OpenRouterInputAudio(
-                                    data = base64Audio,
-                                    format = audioExt
-                                )
-                            )
-                        )
-                    )
-                ),
-                temperature = 0.0f
-            )
-            val resp = RetrofitClient.service.generateOpenRouterMultimodalContent(
-                url = "https://openrouter.ai/api/v1/chat/completions",
-                authorization = formattedKey,
-                request = multimodalReq
-            )
-            if (!resp.isSuccessful) {
-                val errDetail = parseOpenRouterErrorBody(resp.errorBody()?.string())
-                return@withContext Result.failure(OpenRouterHttpException(resp.code(), errDetail))
-            }
-            val respBody = resp.body()
-            if (respBody?.error != null) {
-                return@withContext Result.failure(
-                    OpenRouterHttpException(respBody.error.code ?: 500, respBody.error.message ?: "Erro OpenRouter")
-                )
-            }
-            val transcribed = respBody?.choices?.firstOrNull()?.message?.content?.trim()
-            if (!transcribed.isNullOrEmpty()) {
-                Result.success(transcribed)
-            } else {
-                Result.failure(Exception("Não foi possível transcrever o áudio."))
+                    .ifBlank { response.message().ifBlank { "HTTP ${response.code()}" } }
+                Log.e(TAG, "STT Multipart /audio/transcriptions HTTP ${response.code()}: $errDetail")
+                Result.failure(OpenRouterHttpException(response.code(), errDetail))
             }
         } catch (e: Exception) {
             Log.e(TAG, "Falha na transcrição Fish Audio", e)
-            Result.failure(e)
+            Result.failure(lastError ?: e)
         }
     }
 

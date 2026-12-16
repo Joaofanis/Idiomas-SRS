@@ -40,6 +40,7 @@ import com.example.data.model.LanguageProgress
 import com.example.data.repository.WordRepository
 import com.example.ui.components.GitHubApkUpdateBanner
 import com.example.ui.components.GitHubUpdateSuccessEffectBanner
+import com.example.ui.components.VoiceErrorInlineCard
 import com.example.ui.screens.*
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.MainViewModel
@@ -106,6 +107,8 @@ fun MainAppScreen(
     val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
     val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
     val availableApkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
+    val voiceErrorMessage by viewModel.voiceErrorMessage.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val navItems = remember {
@@ -275,6 +278,22 @@ fun MainAppScreen(
                             }
                         }
                     }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = voiceErrorMessage != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                voiceErrorMessage?.let { errMsg ->
+                    VoiceErrorInlineCard(
+                        error = errMsg,
+                        hasOpenRouterKey = hasOpenRouterKey,
+                        onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                        onDismiss = { viewModel.clearVoiceError() },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
                 }
             }
 

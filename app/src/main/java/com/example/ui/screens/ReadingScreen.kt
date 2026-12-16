@@ -55,6 +55,7 @@ fun ReadingTab(
     val voiceConversationMessages by viewModel.voiceConversationMessages.collectAsStateWithLifecycle()
     val isProcessingConversation by viewModel.isProcessingConversation.collectAsStateWithLifecycle()
     val voiceError by viewModel.voiceErrorMessage.collectAsStateWithLifecycle()
+    val lastVoiceTarget by viewModel.lastVoiceTarget.collectAsStateWithLifecycle()
 
     val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
 
@@ -411,9 +412,20 @@ fun ReadingTab(
                                     language = selectedLanguage
                                 )
                             },
-                            onPermissionDenied = { viewModel.cancelVoiceCapture() },
+                            onPermissionDenied = {
+                                viewModel.reportVoicePermissionDenied(VoiceCaptureTarget.SEGMENT_PRONUNCIATION)
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
+
+                        if (voiceError != null && lastVoiceTarget == VoiceCaptureTarget.SEGMENT_PRONUNCIATION) {
+                            VoiceErrorInlineCard(
+                                error = voiceError!!,
+                                hasOpenRouterKey = hasOpenRouterKey,
+                                onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                onDismiss = { viewModel.clearVoiceError() }
+                            )
+                        }
 
                         val segResult = segmentPronunciationResult
                         if (segResult != null) {
@@ -459,8 +471,15 @@ fun ReadingTab(
                 onSpeakTutorReply = { key, txt -> viewModel.speakText(key, txt, selectedLanguage, voiceRole = "voice_b") },
                 onStopPlayback = { viewModel.stopAudioPlayback() },
                 onClearConversation = { viewModel.clearVoiceConversation() },
-                onPermissionDenied = { viewModel.cancelVoiceCapture() },
-                transcribingTarget = transcribingTarget
+                onPermissionDenied = {
+                    viewModel.reportVoicePermissionDenied(VoiceCaptureTarget.VOICE_CONVERSATION)
+                },
+                transcribingTarget = transcribingTarget,
+                voiceError = voiceError,
+                lastVoiceTarget = lastVoiceTarget,
+                hasOpenRouterKey = hasOpenRouterKey,
+                onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                onDismissVoiceError = { viewModel.clearVoiceError() }
             )
         }
     }

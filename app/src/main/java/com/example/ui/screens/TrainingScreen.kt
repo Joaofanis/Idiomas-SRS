@@ -88,6 +88,8 @@ fun TrainingTab(
     val isTranscribing by viewModel.isTranscribingAudio.collectAsStateWithLifecycle()
     val transcribingTarget by viewModel.transcribingTarget.collectAsStateWithLifecycle()
     val voiceError by viewModel.voiceErrorMessage.collectAsStateWithLifecycle()
+    val lastVoiceTarget by viewModel.lastVoiceTarget.collectAsStateWithLifecycle()
+    val voiceFeedbackSuccess by viewModel.voiceFeedbackSuccess.collectAsStateWithLifecycle()
     val cardPronunciationResult by viewModel.cardPronunciationResult.collectAsStateWithLifecycle()
 
     val focusManager = LocalFocusManager.current
@@ -782,10 +784,19 @@ fun TrainingTab(
                                 )
                             },
                             onPermissionDenied = {
-                                viewModel.cancelVoiceCapture()
+                                viewModel.reportVoicePermissionDenied(VoiceCaptureTarget.CARD_PRONUNCIATION)
                             },
                             modifier = Modifier.fillMaxWidth()
                         )
+
+                        if (voiceError != null && lastVoiceTarget == VoiceCaptureTarget.CARD_PRONUNCIATION) {
+                            VoiceErrorInlineCard(
+                                error = voiceError!!,
+                                hasOpenRouterKey = hasOpenRouterKey,
+                                onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                onDismiss = { viewModel.clearVoiceError() }
+                            )
+                        }
 
                         val pronResult = cardPronunciationResult
                         if (pronResult != null) {
@@ -1057,10 +1068,24 @@ fun TrainingTab(
                                                     language = "Português"
                                                 )
                                             },
-                                            onPermissionDenied = { viewModel.cancelVoiceCapture() },
+                                            onPermissionDenied = {
+                                                viewModel.reportVoicePermissionDenied(VoiceCaptureTarget.WRITING_ANSWER)
+                                            },
                                             compact = true
                                         )
                                     }
+                                }
+
+                                if (voiceFeedbackSuccess?.first == VoiceCaptureTarget.WRITING_ANSWER) {
+                                    VoiceSuccessInlinePill(message = voiceFeedbackSuccess!!.second)
+                                }
+                                if (voiceError != null && lastVoiceTarget == VoiceCaptureTarget.WRITING_ANSWER) {
+                                    VoiceErrorInlineCard(
+                                        error = voiceError!!,
+                                        hasOpenRouterKey = hasOpenRouterKey,
+                                        onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                        onDismiss = { viewModel.clearVoiceError() }
+                                    )
                                 }
 
                                 Row(
@@ -1533,10 +1558,24 @@ fun TrainingTab(
                                                             language = currentCard.origin
                                                         )
                                                     },
-                                                    onPermissionDenied = { viewModel.cancelVoiceCapture() },
+                                                    onPermissionDenied = {
+                                                        viewModel.reportVoicePermissionDenied(VoiceCaptureTarget.LISTENING_DICTATION)
+                                                    },
                                                     compact = true
                                                 )
                                             }
+                                        }
+
+                                        if (voiceFeedbackSuccess?.first == VoiceCaptureTarget.LISTENING_DICTATION) {
+                                            VoiceSuccessInlinePill(message = voiceFeedbackSuccess!!.second)
+                                        }
+                                        if (voiceError != null && lastVoiceTarget == VoiceCaptureTarget.LISTENING_DICTATION) {
+                                            VoiceErrorInlineCard(
+                                                error = voiceError!!,
+                                                hasOpenRouterKey = hasOpenRouterKey,
+                                                onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                                onDismiss = { viewModel.clearVoiceError() }
+                                            )
                                         }
 
                                         if (localCorrect == null) {
