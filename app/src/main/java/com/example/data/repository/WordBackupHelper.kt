@@ -72,4 +72,29 @@ object WordBackupHelper {
             return emptyList()
         }
     }
+
+    fun serializeFullBackupToJson(cards: List<WordCard>): String {
+        val type = Types.newParameterizedType(List::class.java, WordCard::class.java)
+        val adapter = RetrofitClient.manualMoshi.adapter<List<WordCard>>(type)
+        val normalized = cards.map { it.copy(id = 0) }
+        return adapter.toJson(normalized)
+    }
+
+    fun parseBackupFromJson(jsonText: String): List<WordCard> {
+        if (jsonText.isBlank()) return emptyList()
+        val trimmed = jsonText.trim()
+        if (trimmed == "[]") return emptyList()
+        val type = Types.newParameterizedType(List::class.java, WordCard::class.java)
+        val adapter = RetrofitClient.manualMoshi.adapter<List<WordCard>>(type)
+        val parsed = adapter.fromJson(trimmed) ?: emptyList()
+        return parsed
+            .filter { it.word.isNotBlank() && it.translation.isNotBlank() }
+            .map { card ->
+                card.copy(
+                    id = 0,
+                    origin = card.origin.ifBlank { "Inglês" },
+                    category = card.category.ifBlank { "Geral" }
+                )
+            }
+    }
 }

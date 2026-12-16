@@ -167,3 +167,8 @@ data class VoiceConversationReply(
     val tutorTranslation: String
 )
 
+@JsonClass(generateAdapter = true)
+data class ExampleSentenceResponse(
+    val sentence: String,
+    val translation: String
+)

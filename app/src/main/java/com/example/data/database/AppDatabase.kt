@@ -12,12 +12,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [WordCard::class, ReviewLog::class], version = 2, exportSchema = false)
+import androidx.room.migration.Migration
+
+@Database(entities = [WordCard::class, ReviewLog::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     
     abstract fun wordCardDao(): WordCardDao
 
     companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE word_cards ADD COLUMN exampleSentence TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE word_cards ADD COLUMN exampleTranslation TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -28,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "yvyra_srs_database"
                 )
+                .addMigrations(MIGRATION_2_3)
                 .addCallback(WordDatabaseCallback(scope))
                 .fallbackToDestructiveMigration()
                 .build()

@@ -16,12 +16,25 @@ import java.io.File
 object GeminiManager {
     private const val TAG = "GeminiManager"
 
+    @Volatile
+    private var runtimeOpenRouterKey: String = ""
+
+    fun setRuntimeOpenRouterKey(key: String) {
+        runtimeOpenRouterKey = key.trim()
+    }
+
     // Verifica se alguma das chaves válidas de OpenRouter ou Gemini está configurada
     fun isApiKeyConfigured(): Boolean {
         return getOpenRouterApiKey().isNotEmpty() || getGeminiApiKey().isNotEmpty()
     }
 
+    fun hasOpenRouterKey(): Boolean = getOpenRouterApiKey().isNotEmpty()
+
     private fun getOpenRouterApiKey(): String {
+        val rt = runtimeOpenRouterKey.trim()
+        if (rt.isNotEmpty() && rt != "MY_OPENROUTER_API_KEY" && !rt.contains("PLACEHOLDER")) {
+            return rt
+        }
         val orKey = BuildConfig.OPENROUTER_API_KEY
         if (orKey.isNotEmpty() && orKey != "MY_OPENROUTER_API_KEY" && !orKey.contains("PLACEHOLDER")) {
             return orKey
@@ -592,6 +605,52 @@ object GeminiManager {
             return@withContext Result.failure(Exception("Resposta inválida na conversação."))
         } catch (e: Exception) {
             Log.e(TAG, "Falha na conversação por voz", e)
+            return@withContext Result.failure(e)
+        }
+    }
+
+    /**
+     * Gera uma frase curta e natural de exemplo contendo a palavra estudada,
+     * utilizando exclusivamente os modelos gratuitos autorizados via OpenRouter.
+     */
+    suspend fun generateExampleSentence(
+        word: String,
+        translation: String,
+        language: String
+    ): Result<ExampleSentenceResponse> = withContext(Dispatchers.IO) {
+        if (getOpenRouterApiKey().isEmpty()) {
+            return@withContext Result.failure(Exception("OPENROUTER_API_KEY_NOT_CONFIGURED"))
+        }
+
+        val systemPrompt = """
+            Você é um professor de '$language' para estudantes brasileiros.
+            Crie 1 frase curta, natural e útil do cotidiano em '$language' usando obrigatoriamente a palavra '$word' (que significa '$translation').
+            A frase deve ter entre 5 e 14 palavras e soar natural para o nível do estudante.
+            Retorne estritamente JSON puro neste formato:
+            {
+              "sentence": "Frase curta em $language contendo '$word'",
+              "translation": "Tradução natural da frase em Português do Brasil"
+            }
+        """.trimIndent()
+
+        val userPrompt = "Palavra: '$word' | Significado: '$translation' | Idioma: $language."
+
+        try {
+            val jsonText = callOpenRouter(systemPrompt, userPrompt, useJson = true)
+            val cleanJson = cleanMarkdownJson(jsonText)
+            val adapter = RetrofitClient.manualMoshi.adapter(ExampleSentenceResponse::class.java)
+            val parsed = adapter.fromJson(cleanJson)
+            if (parsed != null && parsed.sentence.isNotBlank() && parsed.translation.isNotBlank()) {
+                return@withContext Result.success(
+                    ExampleSentenceResponse(
+                        sentence = parsed.sentence.trim(),
+                        translation = parsed.translation.trim()
+                    )
+                )
+            }
+            return@withContext Result.failure(Exception("Formato inválido de frase recebido da IA."))
+        } catch (e: Exception) {
+            Log.e(TAG, "Falha ao gerar frase de exemplo para '$word'", e)
             return@withContext Result.failure(e)
         }
     }

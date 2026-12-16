@@ -149,8 +149,8 @@ fun MicCaptureButton(
             },
             enabled = !isOtherBusy,
             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = if (isThisRecording) FailRed else MaterialTheme.colorScheme.secondary,
-                contentColor = if (isThisRecording) Color.White else MaterialTheme.colorScheme.primary
+                containerColor = if (isThisRecording) FailRed else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isThisRecording) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
             ),
             modifier = modifier
                 .size(48.dp)
@@ -174,8 +174,8 @@ fun MicCaptureButton(
             enabled = !isOtherBusy,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = if (isThisRecording) FailRed else MaterialTheme.colorScheme.secondary,
-                contentColor = if (isThisRecording) Color.White else MaterialTheme.colorScheme.primary
+                containerColor = if (isThisRecording) FailRed else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isThisRecording) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
             ),
             modifier = modifier
                 .height(48.dp)
@@ -375,7 +375,7 @@ fun DialogueReadingCard(
                 val bubbleBg = when {
                     isHighlighted -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
                     isVoiceA -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                    else -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.55f)
+                    else -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                 }
 
                 Surface(

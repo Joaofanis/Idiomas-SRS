@@ -23,30 +23,29 @@ Você pode baixar e instalar o APK diretamente no seu celular Android através d
 
 ## Principais Funcionalidades
 
-### 1. Aba Estudar (Treino Ativo e Compreensão Auditiva)
-- **Múltipla Escolha (`Escolher`):** 4 alternativas geradas dinamicamente com feedback imediato e registro no SRS.
-- **Escrita e Ditado por Voz (`Escrever`):** Digite ou fale no microfone a tradução; inclui validação exata local e avaliação inteligente de sinônimos via IA.
-- **Modo Compreensão Auditiva (`Ouvir`):** Oculta temporariamente o texto escrito e reproduz o áudio neural em velocidade normal (`1.0x`) ou reduzida (`0.75x`), com resposta por múltipla escolha ou ditado falado/escrito.
-- **Flashcard Clássico (`Flashcard`):** Revelação manual e autoavaliação na escala SuperMemo-2 (0 a 5).
-- **Modo Misto Inteligente (`Misto`):** Alterna automaticamente de múltipla escolha para escrita ativa conforme o termo amadurece no SRS.
-- **Treino de Pronúncia nos Cards:** Grave sua voz pelo microfone para comparar sua pronúncia com o termo esperado, exibindo similaridade percentual, transcrição reconhecida e registro direto no SRS.
-- **Escrita Criativa:** Pratique frases autorais com o termo ativo e receba correção semântica e gramatical da IA.
+### 1. Aba Estudar (Treino Ativo, Foco e Compreensão Auditiva)
+- **Ofensiva Diária (Streak) & Meta Visual:** Acompanhe dias consecutivos (`🔥`), progresso da meta diária configurável e nível de XP.
+- **Treino Focado (`Padrão`, `Difíceis`, `Atrasadas`):** Filtre com 1 toque para revisar apenas palavras com maior dificuldade ou revisões vencidas hoje (ou toque diretamente em **Difíceis** / **Para Hoje** no painel).
+- **Efeitos Sonoros Musicais Suaves (Offline):** Tons sintetizados no próprio app ao virar cartões, acertar, errar, bater metas/subir de nível e concluir a sequência (com botão rápido de silenciar no topo).
+- **Múltipla Escolha (`Escolher`), Escrita/Ditado (`Escrever`), Ouvir (`Ouvir`), Flashcard (`Cartão`) e Misto (`Misto`).**
+- **Treino de Pronúncia e Frases de Exemplo com Áudio:** Grave sua fala pelo microfone e gere frases de exemplo contextualizadas com áudio em cada palavra revelada.
+- **Resumo de Conclusão da Sequência:** Tela comemorativa ao terminar a rodada com acertos, erros, precisão e início imediato da próxima sequência.
 
 ### 2. Aba Dicionário
-- Consulta rápida de palavras cadastradas por idioma e categoria, com pronúncia figurada, contexto cultural e botão de **áudio neural** em cada item.
+- Consulta rápida filtrada pelo idioma ativo no cabeçalho, com adição (`+ Nova`), **edição completa**, exclusão, áudio neural e **geração de frases de exemplo com áudio**.
 
-### 3. Aba Gerador IA (Importação em Massa)
-- Adicione múltiplas palavras separadas por vírgula (em Português ou no idioma estudado).
-- A IA detecta o idioma de origem, gera tradução bidirecional, pronúncia aproximada, categoria e contexto cultural, com pré-visualização para aprovar cada card antes de salvar.
-- **Backup Local Automático:** Exportação redundante em JSON local para proteger seu vocabulário personalizado contra perdas em reinstalações.
+### 3. Aba Escrita (Escrita Criativa)
+- Aba dedicada para redigir frases autorais com palavras do idioma selecionado, com sorteio, busca rápida e feedback gramatical da IA (ou análise básica offline).
 
 ### 4. Aba Leitura (Textos, Diálogos em 2 Vozes e Tutor por Voz)
 - **Texto Narrativo ou Diálogo (`Diálogo 2 Vozes`):** Gere histórias curtas ou diálogos entre **Voz A** e **Voz B**, ouvindo fala por fala ou o diálogo completo com vozes neurais distintas.
-- **Treino de Pronúncia na Leitura:** Selecione trechos ou falas e teste sua pronúncia pelo microfone.
-- **Conversa por Voz com Tutor IA:** Fale livremente no idioma de estudo para receber transcrição do que foi dito, correção escrita com dica em português e resposta falada do tutor.
+- **Treino de Pronúncia na Leitura & Conversa por Voz com Tutor IA:** Pratique trechos ou fale livremente para receber transcrição, correção em português e resposta falada.
 
-### 5. Aba Progresso (Estatísticas e Bancos de Vocabulário)
-- Painel com métricas diárias, gráfico semanal de acertos/erros, comparativo por idioma, lista de palavras que exigem atenção e **Bancos de Vocabulário SRS** por tema e dificuldade com foco seletivo de estudo em um toque.
+### 5. Aba Gerar (Importação em Massa)
+- Adicione múltiplas palavras separadas por vírgula (em Português ou no idioma estudado) com geração automática de tradução, pronúncia figurada, categoria e contexto cultural.
+
+### 6. Aba Progresso (Estatísticas, Bancos SRS, Backup e Configurações)
+- Painel com ofensiva/meta diária, métricas, gráfico semanal, comparativo por idioma, **Bancos de Vocabulário SRS** e **Configurações (⚙️)** com controle de som, meta diária, chave OpenRouter, **Exportar/Importar Backup em arquivo `.json`** e **Guia do SRS**.
 
 ---
 
@@ -62,10 +61,13 @@ O aplicativo utiliza exclusivamente modelos gratuitos via **OpenRouter**, com ca
 | **Transcrição (STT)** | `fish-audio/transcribe-2-pro:free` | Pronúncia, ditado por voz e conversa com tutor |
 | **Fallback Offline de Voz** | Android `TextToSpeech` nativo | Usado automaticamente sem internet, sem chave ou em caso de erro |
 
-### Configuração de Chave (Para Compilação Própria)
-O app funciona offline para estudos SRS, dicionário e voz nativa do dispositivo. Para habilitar geração de conteúdo IA, voz neural e transcrição ao compilar o código-fonte:
-1. Defina `OPENROUTER_API_KEY` nas variáveis/Secrets do ambiente (ou em um arquivo `.env` na raiz do projeto, seguindo `.env.example` — nunca envie chaves reais para o Git).
-2. Compile o projeto com `./gradlew assembleDebug` ou `./gradlew exportApk`.
+### Como Habilitar Transcrição de Voz e IA no App Instalado
+O APK publicado no GitHub **não inclui nenhuma chave de API embutida** por segurança. Para usar transcrição de voz, áudio neural e geração por IA no seu celular:
+1. Crie uma chave gratuita no painel da [OpenRouter](https://openrouter.ai/keys).
+2. No app instalado, abra **Progresso > ⚙️ (Configurações) > Configurar Chave OpenRouter** (ou toque em **Configurar** nos avisos das abas de IA/voz).
+3. Cole sua chave — ela fica salva localmente apenas no seu aparelho (`SharedPreferences`).
+
+> **Para quem compila pelo código-fonte / AI Studio:** Você também pode definir `OPENROUTER_API_KEY` no painel de **Secrets** (ou `.env` local baseado em `.env.example`, nunca enviado ao Git). Nunca compartilhe publicamente APKs compilados com chaves reais embutidas.
 
 ---
 

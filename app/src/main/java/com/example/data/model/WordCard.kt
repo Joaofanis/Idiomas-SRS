@@ -22,5 +22,9 @@ data class WordCard(
     val easinessFactor: Float = 2.5f,
     val intervalDays: Int = 0,
     val repetitions: Int = 0,
-    val nextReviewTimestamp: Long = System.currentTimeMillis()
+    val nextReviewTimestamp: Long = System.currentTimeMillis(),
+
+    // Exemplo em contexto gerado sob demanda (ou editado)
+    val exampleSentence: String = "",
+    val exampleTranslation: String = ""
 ) : Serializable

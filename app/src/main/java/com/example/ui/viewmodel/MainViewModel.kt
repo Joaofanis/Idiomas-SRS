@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,17 +11,20 @@ import com.example.data.api.GeminiEvaluationResponse
 import com.example.data.api.GeminiGeneratedWord
 import com.example.data.api.GeminiManager
 import com.example.data.audio.AudioPlaybackState
+import com.example.data.audio.SoundEffectsManager
 import com.example.data.audio.VoiceAudioManager
 import com.example.data.model.ReviewLog
 import com.example.data.model.WordCard
 import com.example.data.model.LanguageProgress
 import com.example.data.model.WordBankProgress
+import com.example.data.repository.WordBackupHelper
 import com.example.data.repository.WordRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -40,6 +44,23 @@ enum class ReadingFormat {
     TEXT,
     DIALOGUE
 }
+
+enum class StudyFocusMode(val label: String) {
+    ALL("Padrão"),
+    HARD("Difíceis"),
+    DUE("Atrasadas")
+}
+
+data class StreakStats(
+    val currentStreakDays: Int = 0,
+    val longestStreakDays: Int = 0,
+    val studiedTodayCount: Int = 0,
+    val dailyGoalTarget: Int = 10,
+    val goalCompletedToday: Boolean = false,
+    val currentLevel: Int = 1,
+    val xpInCurrentLevel: Int = 0,
+    val xpPerLevel: Int = 10
+)
 
 data class PronunciationResult(
     val targetText: String,
@@ -61,6 +82,17 @@ data class CardWithChoices(
     val choices: List<String>
 )
 
+data class SessionCompletionSummary(
+    val language: String,
+    val totalAnswered: Int,
+    val correctCount: Int,
+    val wrongCount: Int,
+    val accuracyPercent: Int,
+    val learnedTotal: Int,
+    val totalWordsInDeck: Int,
+    val retentionPercent: Int
+)
+
 class MainViewModel(
     application: Application,
     private val repository: WordRepository
@@ -69,11 +101,12 @@ class MainViewModel(
     // --- Configurações do Usuário ---
     private val prefs = application.getSharedPreferences("yvyra_prefs", android.content.Context.MODE_PRIVATE)
     private val voiceAudioManager = VoiceAudioManager(application.applicationContext, viewModelScope)
+    private val soundEffectsManager = SoundEffectsManager(prefs.getBoolean("sound_effects_enabled", true))
 
     val audioPlaybackState: StateFlow<AudioPlaybackState> = voiceAudioManager.playbackState
     val lastAudioSourceIsNeural: StateFlow<Boolean?> = voiceAudioManager.lastAudioSourceIsNeural
     
-    val appVersion = "2.5.0-voice.pro"
+    val appVersion = "2.7.0-sound.pro"
 
     private val _userName = MutableStateFlow(prefs.getString("user_name", "Viajante") ?: "Viajante")
     val userName: StateFlow<String> = _userName.asStateFlow()
@@ -83,6 +116,37 @@ class MainViewModel(
 
     private val _selectedLanguage = MutableStateFlow("Inglês")
     val selectedLanguage: StateFlow<String> = _selectedLanguage.asStateFlow()
+
+    private val _soundEffectsEnabled = MutableStateFlow(prefs.getBoolean("sound_effects_enabled", true))
+    val soundEffectsEnabled: StateFlow<Boolean> = _soundEffectsEnabled.asStateFlow()
+
+    private val _dailyGoalTarget = MutableStateFlow(prefs.getInt("daily_goal_target", 10).coerceIn(5, 50))
+    val dailyGoalTarget: StateFlow<Int> = _dailyGoalTarget.asStateFlow()
+
+    private val _studyFocusMode = MutableStateFlow(StudyFocusMode.ALL)
+    val studyFocusMode: StateFlow<StudyFocusMode> = _studyFocusMode.asStateFlow()
+
+    private val _milestoneBannerMessage = MutableStateFlow<String?>(null)
+    val milestoneBannerMessage: StateFlow<String?> = _milestoneBannerMessage.asStateFlow()
+
+    private val _generatingExampleCardId = MutableStateFlow<Int?>(null)
+    val generatingExampleCardId: StateFlow<Int?> = _generatingExampleCardId.asStateFlow()
+
+    private val _exampleErrorMessage = MutableStateFlow<String?>(null)
+    val exampleErrorMessage: StateFlow<String?> = _exampleErrorMessage.asStateFlow()
+
+    private val _backupStatusMessage = MutableStateFlow<String?>(null)
+    val backupStatusMessage: StateFlow<String?> = _backupStatusMessage.asStateFlow()
+
+    // --- Chave OpenRouter Configurável no App (modelos gratuitos) ---
+    private val _hasOpenRouterKey = MutableStateFlow(false)
+    val hasOpenRouterKey: StateFlow<Boolean> = _hasOpenRouterKey.asStateFlow()
+
+    private val _savedOpenRouterKey = MutableStateFlow("")
+    val savedOpenRouterKey: StateFlow<String> = _savedOpenRouterKey.asStateFlow()
+
+    private val _showApiKeyDialog = MutableStateFlow(false)
+    val showApiKeyDialog: StateFlow<Boolean> = _showApiKeyDialog.asStateFlow()
 
     // --- Módulo de Escrita Criativa ---
     private val _creativeWritingWord = MutableStateFlow<WordCard?>(null)
@@ -136,6 +200,15 @@ class MainViewModel(
 
     private val _localValidationResult = MutableStateFlow<Boolean?>(null)
     val localValidationResult: StateFlow<Boolean?> = _localValidationResult.asStateFlow()
+
+    private val _writingAiStatusMessage = MutableStateFlow<String?>(null)
+    val writingAiStatusMessage: StateFlow<String?> = _writingAiStatusMessage.asStateFlow()
+
+    // --- Resumo de Conclusão da Sequência do Desafio ---
+    private val _sessionCorrectCount = MutableStateFlow(0)
+    private val _sessionWrongCount = MutableStateFlow(0)
+    private val _sessionCompletionSummary = MutableStateFlow<SessionCompletionSummary?>(null)
+    val sessionCompletionSummary: StateFlow<SessionCompletionSummary?> = _sessionCompletionSummary.asStateFlow()
 
     // --- Estado do chat cultural rápido ---
     private val _culturalExplanation = MutableStateFlow<String?>(null)
@@ -191,27 +264,60 @@ class MainViewModel(
 
     val languageProgressList: StateFlow<List<LanguageProgress>> = combine(
         allWordCards,
+        allReviewLogs,
         _timeShiftDays
-    ) { cards, days ->
-        val currentTime = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days.toLong())
+    ) { cards, logs, days ->
+        val now = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days.toLong())
+        val endOfTodayCal = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }
+        val endOfToday = endOfTodayCal.timeInMillis
+
+        val logsByCardId = logs.groupBy { it.wordCardId }
         val defaultLanguages = listOf("Inglês", "Espanhol", "Italiano")
-        
+
         defaultLanguages.map { lang ->
             val langCards = cards.filter { it.origin.equals(lang, ignoreCase = true) }
             val total = langCards.size
             val learnedCards = langCards.filter { it.repetitions > 0 }
             val learnedCount = learnedCards.size
-            val pending = langCards.count { it.repetitions > 0 && it.nextReviewTimestamp <= currentTime }
-            
-            val avgEf = if (learnedCount > 0) learnedCards.map { it.easinessFactor }.average().toFloat() else 0f
-            val hardCount = learnedCards.count { it.easinessFactor < 2.0f }
+
+            val langCardIds = langCards.map { it.id }.toSet()
+            val langLogs = logs.filter { it.wordCardId in langCardIds }
+
+            val failedCardIds = langCards.mapNotNull { card ->
+                val latestLog = logsByCardId[card.id]?.maxByOrNull { it.timestamp }
+                if (latestLog != null && !latestLog.isCorrect) card.id else null
+            }.toSet()
+
+            val pending = langCards.count { card ->
+                (card.repetitions > 0 && card.nextReviewTimestamp <= endOfToday) ||
+                (card.repetitions == 0 && card.id in failedCardIds)
+            }
+
+            val retentionPercent = when {
+                langLogs.isNotEmpty() -> {
+                    val correctLogs = langLogs.count { it.isCorrect }
+                    (correctLogs.toFloat() / langLogs.size.toFloat()) * 100f
+                }
+                learnedCount > 0 -> 100f
+                else -> 0f
+            }
+
+            val hardCount = langCards.count { card ->
+                card.easinessFactor < 2.45f || card.id in failedCardIds
+            }
 
             LanguageProgress(
                 language = lang,
                 totalCount = total,
                 learnedCount = learnedCount,
                 pendingCount = pending,
-                retentionAverage = avgEf,
+                retentionAverage = retentionPercent,
                 highDifficultyCount = hardCount
             )
         }
@@ -221,18 +327,41 @@ class MainViewModel(
 
     val srsUpcomingForecast: StateFlow<List<Pair<String, Int>>> = combine(
         cardsByLanguage,
+        allReviewLogs,
         _timeShiftDays
-    ) { cards, days ->
+    ) { cards, logs, days ->
         val dayMillis = TimeUnit.DAYS.toMillis(1)
         val now = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days.toLong())
-        
+        val baseCal = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayStart = baseCal.timeInMillis
+        val logsByCardId = logs.groupBy { it.wordCardId }
+        val failedCardIds = cards.mapNotNull { card ->
+            val latestLog = logsByCardId[card.id]?.maxByOrNull { it.timestamp }
+            if (latestLog != null && !latestLog.isCorrect) card.id else null
+        }.toSet()
+
         val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
-        
+
         (0..6).map { d ->
-            val start = now + d * dayMillis
+            val start = todayStart + d * dayMillis
             val end = start + dayMillis
             val label = if (d == 0) "Hoje" else sdf.format(Date(start))
-            val count = cards.count { it.repetitions > 0 && it.nextReviewTimestamp in start until end }
+            val count = if (d == 0) {
+                cards.count { card ->
+                    (card.repetitions > 0 && card.nextReviewTimestamp < end) ||
+                    (card.repetitions == 0 && card.id in failedCardIds)
+                }
+            } else {
+                cards.count { card ->
+                    card.repetitions > 0 && card.nextReviewTimestamp in start until end
+                }
+            }
             label to count
         }
     }
@@ -362,25 +491,182 @@ class MainViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf("Todas"))
 
+    val streakStats: StateFlow<StreakStats> = combine(
+        allReviewLogs,
+        _timeShiftDays,
+        _dailyGoalTarget
+    ) { logs, shiftDays, goalTarget ->
+        val dayMillis = TimeUnit.DAYS.toMillis(1)
+        val simNow = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(shiftDays.toLong())
+
+        fun dayIndexOf(timestamp: Long): Long {
+            val cal = Calendar.getInstance().apply {
+                timeInMillis = timestamp
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            return cal.timeInMillis / dayMillis
+        }
+
+        val todayIdx = dayIndexOf(simNow)
+        val yesterdayIdx = todayIdx - 1
+        val daySet = logs.map { dayIndexOf(it.timestamp) }.toSet()
+
+        val studiedToday = logs.count { dayIndexOf(it.timestamp) == todayIdx }
+
+        val currentStreak = when {
+            daySet.contains(todayIdx) -> {
+                var count = 0
+                var cursor = todayIdx
+                while (daySet.contains(cursor)) {
+                    count++
+                    cursor--
+                }
+                count
+            }
+            daySet.contains(yesterdayIdx) -> {
+                var count = 0
+                var cursor = yesterdayIdx
+                while (daySet.contains(cursor)) {
+                    count++
+                    cursor--
+                }
+                count
+            }
+            else -> 0
+        }
+
+        var longest = 0
+        if (daySet.isNotEmpty()) {
+            val sortedDays = daySet.sorted()
+            var run = 1
+            longest = 1
+            for (i in 1 until sortedDays.size) {
+                if (sortedDays[i] == sortedDays[i - 1] + 1) {
+                    run++
+                    if (run > longest) longest = run
+                } else {
+                    run = 1
+                }
+            }
+        }
+
+        val totalCorrect = logs.count { it.isCorrect }
+        val xpPerLevel = 10
+        val currentLevel = (totalCorrect / xpPerLevel) + 1
+        val xpInLevel = totalCorrect % xpPerLevel
+
+        StreakStats(
+            currentStreakDays = currentStreak,
+            longestStreakDays = max(longest, currentStreak),
+            studiedTodayCount = studiedToday,
+            dailyGoalTarget = goalTarget,
+            goalCompletedToday = studiedToday >= goalTarget,
+            currentLevel = currentLevel,
+            xpInCurrentLevel = xpInLevel,
+            xpPerLevel = xpPerLevel
+        )
+    }
+    .flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StreakStats())
+
+    val focusModeCounts: StateFlow<Pair<Int, Int>> = combine(
+        cardsByLanguage,
+        allReviewLogs,
+        _timeShiftDays
+    ) { cards, logs, days ->
+        val now = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days.toLong())
+        val endOfToday = Calendar.getInstance().apply {
+            timeInMillis = now
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+
+        val logsByCard = logs.groupBy { it.wordCardId }
+        val failedIds = cards.mapNotNull { c ->
+            val latest = logsByCard[c.id]?.maxByOrNull { it.timestamp }
+            if (latest != null && !latest.isCorrect) c.id else null
+        }.toSet()
+
+        val hardCount = cards.count { it.easinessFactor < 2.45f || it.id in failedIds }
+        val dueCount = cards.count {
+            (it.repetitions > 0 && it.nextReviewTimestamp <= endOfToday) ||
+            (it.repetitions == 0 && it.id in failedIds)
+        }
+        hardCount to dueCount
+    }
+    .flowOn(Dispatchers.Default)
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0 to 0)
+
     val reviewQueue: StateFlow<List<WordCard>> = combine(
         cardsByLanguage,
+        allReviewLogs,
         _timeShiftDays,
         _studyCategoryFilter,
-        _studyDifficultyFilter
-    ) { cards, days, category, difficulty ->
+        _studyDifficultyFilter,
+        _studyFocusMode
+    ) { arr ->
+        @Suppress("UNCHECKED_CAST")
+        val cards = arr[0] as List<WordCard>
+        @Suppress("UNCHECKED_CAST")
+        val logs = arr[1] as List<ReviewLog>
+        val days = arr[2] as Int
+        val category = arr[3] as String?
+        val difficulty = arr[4] as Int?
+        val focusMode = arr[5] as StudyFocusMode
+
         val currentTime = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(days.toLong())
+        val endOfToday = Calendar.getInstance().apply {
+            timeInMillis = currentTime
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+
         val filtered = cards.filter { card ->
             val matchesCat = category == null || card.category.equals(category, ignoreCase = true)
             val matchesDiff = difficulty == null || card.difficulty == difficulty
             matchesCat && matchesDiff
         }
-        val dueCards = filtered.filter { card ->
-            card.repetitions > 0 && card.nextReviewTimestamp <= currentTime
+
+        val logsByCard = logs.groupBy { it.wordCardId }
+        val failedIds = filtered.mapNotNull { c ->
+            val latest = logsByCard[c.id]?.maxByOrNull { it.timestamp }
+            if (latest != null && !latest.isCorrect) c.id else null
+        }.toSet()
+
+        when (focusMode) {
+            StudyFocusMode.HARD -> {
+                filtered
+                    .filter { it.easinessFactor < 2.45f || it.id in failedIds }
+                    .sortedWith(compareBy<WordCard> { it.easinessFactor }.thenBy { it.nextReviewTimestamp })
+                    .take(20)
+            }
+            StudyFocusMode.DUE -> {
+                filtered
+                    .filter {
+                        (it.repetitions > 0 && it.nextReviewTimestamp <= endOfToday) ||
+                        (it.repetitions == 0 && it.id in failedIds)
+                    }
+                    .sortedBy { it.nextReviewTimestamp }
+                    .take(20)
+            }
+            StudyFocusMode.ALL -> {
+                val dueCards = filtered.filter { card ->
+                    (card.repetitions > 0 && card.nextReviewTimestamp <= currentTime) ||
+                    (card.repetitions == 0 && card.id in failedIds)
+                }
+                val newCards = filtered.filter { card ->
+                    card.repetitions == 0 && card.id !in failedIds
+                }.sortedBy { it.id }.take(10)
+                (dueCards + newCards).distinctBy { it.id }.sortedBy { it.nextReviewTimestamp }
+            }
         }
-        val newCards = filtered.filter { card ->
-            card.repetitions == 0
-        }.sortedBy { it.id }.take(10)
-        (dueCards + newCards).distinctBy { it.id }.sortedBy { it.nextReviewTimestamp }
     }
     .flowOn(Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -581,6 +867,34 @@ class MainViewModel(
         prefs.edit().putString("user_name", newName).apply()
     }
 
+    fun setSoundEffectsEnabled(enabled: Boolean) {
+        _soundEffectsEnabled.value = enabled
+        soundEffectsManager.isEnabled = enabled
+        prefs.edit().putBoolean("sound_effects_enabled", enabled).apply()
+        if (enabled) {
+            soundEffectsManager.play(SoundEffectsManager.SoundCue.SUCCESS)
+        }
+    }
+
+    fun playTestSoundEffect() {
+        soundEffectsManager.play(SoundEffectsManager.SoundCue.LEVEL_UP)
+    }
+
+    fun setDailyGoalTarget(target: Int) {
+        val clamped = target.coerceIn(5, 50)
+        _dailyGoalTarget.value = clamped
+        prefs.edit().putInt("daily_goal_target", clamped).apply()
+    }
+
+    fun setStudyFocusMode(mode: StudyFocusMode) {
+        _studyFocusMode.value = mode
+        resetSessionState()
+    }
+
+    fun dismissMilestoneBanner() {
+        _milestoneBannerMessage.value = null
+    }
+
     fun advanceTimeByDays(days: Int) {
         val currentDays = _timeShiftDays.value
         val newDays = currentDays + days
@@ -600,6 +914,31 @@ class MainViewModel(
             repository.resetAllSrsForInstantReview()
             resetSessionState()
         }
+    }
+
+    fun openApiKeyDialog() {
+        _showApiKeyDialog.value = true
+    }
+
+    fun dismissApiKeyDialog() {
+        _showApiKeyDialog.value = false
+    }
+
+    fun saveOpenRouterApiKey(key: String) {
+        val clean = key.trim()
+        prefs.edit().putString("user_openrouter_api_key", clean).apply()
+        GeminiManager.setRuntimeOpenRouterKey(clean)
+        _savedOpenRouterKey.value = clean
+        _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
+        _showApiKeyDialog.value = false
+        _writingAiStatusMessage.value = null
+    }
+
+    fun clearOpenRouterApiKey() {
+        prefs.edit().remove("user_openrouter_api_key").apply()
+        GeminiManager.setRuntimeOpenRouterKey("")
+        _savedOpenRouterKey.value = ""
+        _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
     }
 
     fun setSelectedLanguage(lang: String) {
@@ -623,6 +962,7 @@ class MainViewModel(
     fun clearStudyFilters() {
         _studyCategoryFilter.value = null
         _studyDifficultyFilter.value = null
+        _studyFocusMode.value = StudyFocusMode.ALL
         resetSessionState()
     }
 
@@ -641,6 +981,24 @@ class MainViewModel(
         val sentence = _creativeWritingSentence.value.trim()
         if (sentence.isEmpty()) return
 
+        if (!GeminiManager.isApiKeyConfigured()) {
+            val cleanSentence = normalizeString(sentence)
+            val cleanTarget = normalizeString(card.word)
+            val usesWord = cleanTarget.isNotEmpty() && cleanSentence.contains(cleanTarget)
+            val wordCount = sentence.split(Regex("\\s+")).filter { it.isNotBlank() }.size
+            _creativeWritingFeedback.value = buildString {
+                if (usesWord && wordCount >= 3) {
+                    append("Ótima prática! A palavra-alvo '${card.word}' (${card.translation}) foi usada em uma frase com $wordCount palavras.\n\n")
+                } else if (!usesWord) {
+                    append("Dica local: tente incluir explicitamente o termo '${card.word}' na sua frase.\n\n")
+                } else {
+                    append("Tente expandir um pouco mais sua frase usando '${card.word}' com mais contexto.\n\n")
+                }
+                append("Para receber correção gramatical completa do tutor IA, configure sua chave gratuita do OpenRouter nas Configurações.")
+            }
+            return
+        }
+
         _isEvaluatingCreativeWriting.value = true
         _creativeWritingFeedback.value = null
 
@@ -654,7 +1012,10 @@ class MainViewModel(
             result.onSuccess { feedback ->
                 _creativeWritingFeedback.value = feedback
             }.onFailure { err ->
-                _creativeWritingFeedback.value = "Erro ao avaliar escrita criativa: ${err.localizedMessage ?: "Verifique sua conexão ou cota de IA (OpenRouter)."}"
+                _creativeWritingFeedback.value = friendlyAiErrorMessage(
+                    err,
+                    fallback = "Não foi possível obter o feedback detalhado agora. Verifique sua conexão ou chave gratuita do OpenRouter."
+                )
             }
         }
     }
@@ -672,11 +1033,23 @@ class MainViewModel(
         _userAnswerText.value = ""
         _evaluationResult.value = null
         _localValidationResult.value = null
+        _writingAiStatusMessage.value = null
         _culturalExplanation.value = null
         _selectedQuizOption.value = null
         _cardPronunciationResult.value = null
         _voiceErrorMessage.value = null
+        _sessionCorrectCount.value = 0
+        _sessionWrongCount.value = 0
+        _sessionCompletionSummary.value = null
         _stableReviewQueue.value = reviewQueue.value
+    }
+
+    fun startNextChallengeSequence() {
+        resetSessionState()
+    }
+
+    fun dismissSessionCompletion() {
+        resetSessionState()
     }
 
     fun nextCard() {
@@ -687,12 +1060,32 @@ class MainViewModel(
         _userAnswerText.value = ""
         _evaluationResult.value = null
         _localValidationResult.value = null
+        _writingAiStatusMessage.value = null
         _culturalExplanation.value = null
         _cardPronunciationResult.value = null
         _voiceErrorMessage.value = null
 
-        if (_currentCardIndex.value < _stableReviewQueue.value.size - 1) {
+        val queue = _stableReviewQueue.value
+        if (queue.isNotEmpty() && _currentCardIndex.value < queue.size - 1) {
             _currentCardIndex.value += 1
+        } else if (queue.isNotEmpty()) {
+            val totalAnswered = (_sessionCorrectCount.value + _sessionWrongCount.value).coerceAtLeast(queue.size)
+            val correct = _sessionCorrectCount.value
+            val wrong = _sessionWrongCount.value
+            val accuracy = if (totalAnswered > 0) ((correct * 100f) / totalAnswered).toInt().coerceIn(0, 100) else 0
+            val lang = _selectedLanguage.value
+            val langStats = languageProgressList.value.find { it.language.equals(lang, ignoreCase = true) }
+            soundEffectsManager.play(SoundEffectsManager.SoundCue.CHALLENGE_COMPLETE)
+            _sessionCompletionSummary.value = SessionCompletionSummary(
+                language = lang,
+                totalAnswered = totalAnswered,
+                correctCount = correct,
+                wrongCount = wrong,
+                accuracyPercent = accuracy,
+                learnedTotal = langStats?.learnedCount ?: 0,
+                totalWordsInDeck = langStats?.totalCount ?: 0,
+                retentionPercent = (langStats?.retentionAverage ?: accuracy.toFloat()).toInt().coerceIn(0, 100)
+            )
         } else {
             _currentCardIndex.value = 0
             _stableReviewQueue.value = reviewQueue.value
@@ -701,21 +1094,56 @@ class MainViewModel(
 
     fun flipCard() {
         _isCardFlipped.value = !_isCardFlipped.value
+        soundEffectsManager.play(SoundEffectsManager.SoundCue.FLIP)
     }
 
     fun updateUserAnswer(answer: String) {
         _userAnswerText.value = answer
     }
 
+    private fun recordSessionOutcome(rating: Int) {
+        val currentSummary = studySummary.value
+        val currentStreak = streakStats.value
+        val isCorrect = rating >= 3
+        if (isCorrect) {
+            _sessionCorrectCount.value += 1
+        } else {
+            _sessionWrongCount.value += 1
+        }
+
+        val hitDailyGoalNow = currentStreak.studiedTodayCount + 1 == currentStreak.dailyGoalTarget
+        val leveledUpNow = isCorrect && (currentSummary.totalLifetimeCorrect + 1) % currentStreak.xpPerLevel == 0
+
+        when {
+            hitDailyGoalNow -> {
+                soundEffectsManager.play(SoundEffectsManager.SoundCue.LEVEL_UP)
+                _milestoneBannerMessage.value = "Meta diária de ${currentStreak.dailyGoalTarget} revisões atingida!"
+            }
+            leveledUpNow -> {
+                val newLevel = ((currentSummary.totalLifetimeCorrect + 1) / currentStreak.xpPerLevel) + 1
+                soundEffectsManager.play(SoundEffectsManager.SoundCue.LEVEL_UP)
+                _milestoneBannerMessage.value = "Nível $newLevel alcançado! Continue assim."
+            }
+            isCorrect -> {
+                soundEffectsManager.play(SoundEffectsManager.SoundCue.SUCCESS)
+            }
+            else -> {
+                soundEffectsManager.play(SoundEffectsManager.SoundCue.ERROR)
+            }
+        }
+    }
+
     fun selectQuizOption(option: String, activeCard: WordCard) {
         if (_selectedQuizOption.value != null) return
         _selectedQuizOption.value = option
         val isCorrect = option.trim().lowercase() == activeCard.translation.trim().lowercase()
-        
+        val rating = if (isCorrect) 5 else 0
+        recordSessionOutcome(rating)
+
         viewModelScope.launch {
             repository.submitReview(
                 card = activeCard,
-                rating = if (isCorrect) 5 else 0,
+                rating = rating,
                 responseTyped = option,
                 reviewType = "RECOGNITION",
                 currentTime = currentQueryTimestamp.value
@@ -725,6 +1153,7 @@ class MainViewModel(
     }
 
     fun submitRecognitionRating(card: WordCard, rating: Int) {
+        recordSessionOutcome(rating)
         viewModelScope.launch {
             repository.submitReview(
                 card = card,
@@ -741,6 +1170,7 @@ class MainViewModel(
         val typed = _userAnswerText.value.trim()
         if (typed.isEmpty()) return
 
+        _writingAiStatusMessage.value = null
         val cleanTyped = normalizeString(typed)
         val cleanCorrect = normalizeString(card.translation.trim())
 
@@ -748,6 +1178,7 @@ class MainViewModel(
         _localValidationResult.value = isMatch
 
         if (isMatch) {
+            recordSessionOutcome(5)
             viewModelScope.launch {
                 repository.submitReview(
                     card = card,
@@ -764,15 +1195,49 @@ class MainViewModel(
         val typed = _userAnswerText.value.trim()
         if (typed.isEmpty()) return
 
+        _writingAiStatusMessage.value = null
+
+        if (!GeminiManager.isApiKeyConfigured()) {
+            val cleanTyped = normalizeString(typed)
+            val cleanExpected = normalizeString(card.translation)
+            val dist = levenshteinDistance(cleanTyped, cleanExpected)
+            val maxLen = max(cleanTyped.length, cleanExpected.length).coerceAtLeast(1)
+            val similarity = (((maxLen - dist).toFloat() / maxLen.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+            if (similarity >= 75) {
+                val response = GeminiEvaluationResponse(
+                    isCorrect = true,
+                    score = 4,
+                    feedback = "Grafia bastante próxima aceita localmente ($similarity% de similaridade com '${card.translation}').",
+                    correctTranslation = card.translation
+                )
+                _evaluationResult.value = response
+                recordSessionOutcome(4)
+                viewModelScope.launch {
+                    repository.submitReview(
+                        card = card,
+                        rating = 4,
+                        responseTyped = typed,
+                        reviewType = "WRITING",
+                        currentTime = currentQueryTimestamp.value
+                    )
+                }
+            } else {
+                _writingAiStatusMessage.value = "Avaliação por IA requer chave gratuita do OpenRouter. Use os botões abaixo para classificar ou configure a chave."
+            }
+            return
+        }
+
         _isCheckingAnswer.value = true
         _evaluationResult.value = null
 
         viewModelScope.launch {
             val result = GeminiManager.evaluateAnswer(card.word, card.translation, typed)
             _isCheckingAnswer.value = false
-            
+
             result.onSuccess { parsedResponse ->
                 _evaluationResult.value = parsedResponse
+                recordSessionOutcome(parsedResponse.score)
                 repository.submitReview(
                     card = card,
                     rating = parsedResponse.score,
@@ -781,17 +1246,16 @@ class MainViewModel(
                     currentTime = currentQueryTimestamp.value
                 )
             }.onFailure { exception ->
-                _evaluationResult.value = GeminiEvaluationResponse(
-                    isCorrect = false,
-                    score = 0,
-                    feedback = "Erro na avaliação IA: ${exception.localizedMessage}. Classifique manualmente.",
-                    correctTranslation = card.translation
+                _writingAiStatusMessage.value = friendlyAiErrorMessage(
+                    exception,
+                    fallback = "Não foi possível consultar a IA agora. Classifique manualmente abaixo."
                 )
             }
         }
     }
 
     fun manuallySubmitAnswerClassified(card: WordCard, rating: Int) {
+        recordSessionOutcome(rating)
         viewModelScope.launch {
             repository.submitReview(
                 card = card,
@@ -823,7 +1287,12 @@ class MainViewModel(
             val result = GeminiManager.explainCulture(card.word, card.translation, card.culturalContext)
             _isLoadingExplanation.value = false
             result.onSuccess { text -> _culturalExplanation.value = text }
-              .onFailure { err -> _culturalExplanation.value = "Erro: ${err.message}" }
+              .onFailure { err ->
+                  _culturalExplanation.value = friendlyAiErrorMessage(
+                      err,
+                      fallback = "Não foi possível carregar a explicação cultural agora."
+                  )
+              }
         }
     }
 
@@ -833,7 +1302,7 @@ class MainViewModel(
 
     fun translateWordsFromAi(userWords: String, origin: String) {
         if (userWords.trim().isEmpty()) {
-            _aiGenerationMessage.value = "Erro: Por favor, digite pelo menos uma palavra em Português."
+            _aiGenerationMessage.value = "Por favor, digite pelo menos uma palavra em Português ou no idioma escolhido."
             return
         }
         _isGeneratingAiWords.value = true
@@ -846,18 +1315,18 @@ class MainViewModel(
                 _isGeneratingAiWords.value = false
                 result.onSuccess { list ->
                     if (list.isEmpty()) {
-                        _aiGenerationMessage.value = "A IA não conseguiu estruturar os termos. Verifique os termos e tente novamente."
+                        _aiGenerationMessage.value = "A IA não conseguiu estruturar os termos. Verifique as palavras e tente novamente."
                     } else {
                         _aiGeneratedWords.value = list
-                        _aiGenerationMessage.value = "IA Processada! Encontramos ${list.size} cartões. Salve-os abaixo."
+                        _aiGenerationMessage.value = "Geramos ${list.size} cartões! Revise e salve abaixo."
                     }
                 }.onFailure { err ->
                     val errorMsg = when {
-                        err.message?.contains("API_KEY_NOT_CONFIGURED") == true -> 
-                            "Chave de API não configurada. Adicione sua OPENROUTER_API_KEY no painel de segredos."
-                        err.message?.contains("Timeout") == true -> 
+                        err.message?.contains("API_KEY_NOT_CONFIGURED") == true ->
+                            "Configure sua chave gratuita do OpenRouter (toque no botão abaixo ou em Configurações) para traduzir e gerar cartões."
+                        err.message?.contains("Timeout") == true ->
                             "A IA demorou muito para responder. Tente novamente em instantes."
-                        else -> "Falha na IA: ${err.localizedMessage ?: "Erro de conexão"}. Tente novamente."
+                        else -> "Não foi possível gerar os cartões agora: ${err.localizedMessage ?: "Verifique sua conexão"}."
                     }
                     _aiGenerationMessage.value = errorMsg
                     android.util.Log.e("MainViewModel", "Erro geração IA", err)
@@ -928,6 +1397,40 @@ class MainViewModel(
                 difficulty = difficulty
             )
             repository.insertWordCard(card)
+            triggerLocalBackup()
+        }
+    }
+
+    fun updateWordCard(
+        card: WordCard,
+        word: String,
+        translation: String,
+        pronunciation: String,
+        category: String,
+        origin: String,
+        culturalContext: String
+    ) {
+        val cleanWord = word.trim()
+        val cleanTranslation = translation.trim()
+        if (cleanWord.isEmpty() || cleanTranslation.isEmpty()) return
+
+        val updated = card.copy(
+            word = cleanWord,
+            translation = cleanTranslation,
+            pronunciation = pronunciation.trim().ifEmpty { "Não fornecida" },
+            category = category.trim().ifEmpty { "Geral" },
+            origin = origin.trim().ifEmpty { card.origin },
+            culturalContext = culturalContext.trim().ifEmpty { card.culturalContext }
+        )
+
+        viewModelScope.launch {
+            repository.updateWordCard(updated)
+            _stableReviewQueue.value = _stableReviewQueue.value.map {
+                if (it.id == updated.id) updated else it
+            }
+            if (_creativeWritingWord.value?.id == updated.id) {
+                _creativeWritingWord.value = updated
+            }
             triggerLocalBackup()
         }
     }
@@ -1038,11 +1541,10 @@ class MainViewModel(
                         null -> {}
                     }
                 }.onFailure { err ->
-                    _voiceErrorMessage.value = when {
-                        err.message?.contains("OPENROUTER_API_KEY_NOT_CONFIGURED") == true ->
-                            "Configure a OPENROUTER_API_KEY no painel de segredos para usar a transcrição por voz."
-                        else -> "Falha ao transcrever voz: ${err.localizedMessage ?: "Verifique sua conexão."}"
-                    }
+                    _voiceErrorMessage.value = friendlyAiErrorMessage(
+                        err,
+                        fallback = "Não foi possível transcrever o áudio. Verifique sua conexão."
+                    )
                 }
             } finally {
                 _isTranscribingAudio.value = false
@@ -1078,6 +1580,7 @@ class MainViewModel(
             similarityPercent >= 60 -> 3
             else -> 1
         }
+        recordSessionOutcome(rating)
         viewModelScope.launch {
             repository.submitReview(
                 card = card,
@@ -1100,10 +1603,12 @@ class MainViewModel(
         _localValidationResult.value = isMatch
         _isCardFlipped.value = true
 
+        val rating = if (isMatch) 5 else 1
+        recordSessionOutcome(rating)
         viewModelScope.launch {
             repository.submitReview(
                 card = card,
-                rating = if (isMatch) 5 else 1,
+                rating = rating,
                 responseTyped = typed,
                 reviewType = "LISTENING",
                 currentTime = currentQueryTimestamp.value
@@ -1190,13 +1695,23 @@ class MainViewModel(
                 val result = GeminiManager.generateReadingDialogue(known, lang)
                 _isLoadingReading.value = false
                 result.onSuccess { dialogue -> _readingDialogue.value = dialogue }
-                    .onFailure { err -> _voiceErrorMessage.value = "Erro ao gerar diálogo: ${err.localizedMessage}" }
+                    .onFailure { err ->
+                        _voiceErrorMessage.value = friendlyAiErrorMessage(
+                            err,
+                            fallback = "Não foi possível gerar o diálogo agora."
+                        )
+                    }
             } else {
                 _readingText.value = null
                 val result = GeminiManager.generateReadingText(known, lang)
                 _isLoadingReading.value = false
                 result.onSuccess { text -> _readingText.value = text }
-                    .onFailure { err -> _readingText.value = "Erro: ${err.localizedMessage}" }
+                    .onFailure { err ->
+                        _voiceErrorMessage.value = friendlyAiErrorMessage(
+                            err,
+                            fallback = "Não foi possível gerar o texto agora."
+                        )
+                    }
             }
         }
     }
@@ -1236,7 +1751,12 @@ class MainViewModel(
             val result = GeminiManager.translateText(textToTranslate, lang)
             _isTranslatingReading.value = false
             result.onSuccess { translated -> _readingTextTranslation.value = translated }
-              .onFailure { err -> _readingTextTranslation.value = "Erro: ${err.localizedMessage}" }
+              .onFailure { err ->
+                  _readingTextTranslation.value = friendlyAiErrorMessage(
+                      err,
+                      fallback = "Não foi possível traduzir o texto agora."
+                  )
+              }
         }
     }
 
@@ -1256,7 +1776,12 @@ class MainViewModel(
             val result = GeminiManager.explainTextSegment(segment, lang)
             _isLoadingSegment.value = false
             result.onSuccess { explanation -> _readingSegmentExplanation.value = explanation }
-              .onFailure { err -> _readingSegmentExplanation.value = "Erro: ${err.localizedMessage}" }
+              .onFailure { err ->
+                  _readingSegmentExplanation.value = friendlyAiErrorMessage(
+                      err,
+                      fallback = "Não foi possível analisar este trecho agora."
+                  )
+              }
         }
     }
 
@@ -1357,6 +1882,21 @@ class MainViewModel(
         return
     }
 
+    private fun friendlyAiErrorMessage(err: Throwable, fallback: String): String {
+        val msg = err.message.orEmpty()
+        return when {
+            msg.contains("API_KEY_NOT_CONFIGURED") || msg.contains("OPENROUTER_API_KEY_NOT_CONFIGURED") ->
+                "Chave gratuita do OpenRouter não configurada neste app. Toque em 'Configurar Chave IA' ou acesse Progresso > Configurações."
+            msg.contains("401") ->
+                "Chave OpenRouter inválida ou expirada. Verifique a chave nas Configurações."
+            msg.contains("429") ->
+                "Limite momentâneo do modelo gratuito atingido. Aguarde alguns instantes e tente novamente."
+            msg.contains("Timeout", ignoreCase = true) ->
+                "A IA demorou para responder. Tente novamente em instantes."
+            else -> fallback
+        }
+    }
+
     private fun normalizeString(input: String): String {
         return input.lowercase().trim()
             .replace("[áàâãä]".toRegex(), "a")
@@ -1370,12 +1910,19 @@ class MainViewModel(
     }
 
     init {
+        val storedKey = prefs.getString("user_openrouter_api_key", "").orEmpty().trim()
+        if (storedKey.isNotEmpty()) {
+            GeminiManager.setRuntimeOpenRouterKey(storedKey)
+        }
+        _savedOpenRouterKey.value = storedKey
+        _hasOpenRouterKey.value = GeminiManager.hasOpenRouterKey()
+
         // Coletores reativos iniciados após todas as propriedades estarem prontas
         viewModelScope.launch(Dispatchers.Default) {
             try {
                 reviewQueue.collect { queue ->
                     checkAndTriggerAutoGeneration(queue.size)
-                    if (_stableReviewQueue.value.isEmpty()) {
+                    if (_stableReviewQueue.value.isEmpty() && _sessionCompletionSummary.value == null) {
                         _stableReviewQueue.value = queue
                     }
                 }
@@ -1392,12 +1939,128 @@ class MainViewModel(
         }
     }
 
+    fun generateExampleSentence(card: WordCard) {
+        if (_generatingExampleCardId.value != null) return
+        _exampleErrorMessage.value = null
+        _generatingExampleCardId.value = card.id
+
+        viewModelScope.launch {
+            val result = GeminiManager.generateExampleSentence(
+                word = card.word,
+                translation = card.translation,
+                language = card.origin
+            )
+            _generatingExampleCardId.value = null
+            result.onSuccess { ex ->
+                val updated = card.copy(
+                    exampleSentence = ex.sentence,
+                    exampleTranslation = ex.translation
+                )
+                repository.updateWordCard(updated)
+                _stableReviewQueue.value = _stableReviewQueue.value.map {
+                    if (it.id == updated.id) updated else it
+                }
+                if (_creativeWritingWord.value?.id == updated.id) {
+                    _creativeWritingWord.value = updated
+                }
+                triggerLocalBackup()
+            }.onFailure { err ->
+                _exampleErrorMessage.value = friendlyAiErrorMessage(
+                    err,
+                    fallback = "Não foi possível gerar a frase de exemplo agora. Tente novamente."
+                )
+            }
+        }
+    }
+
+    fun clearExampleError() {
+        _exampleErrorMessage.value = null
+    }
+
+    fun clearBackupStatus() {
+        _backupStatusMessage.value = null
+    }
+
+    fun exportVocabularyBackupToUri(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val allCards = repository.getAllWordCardsSync()
+                val cardsToExport = allCards.filter {
+                    it.isUserAdded || it.repetitions > 0 || it.exampleSentence.isNotBlank()
+                }.ifEmpty { allCards }
+
+                val json = WordBackupHelper.serializeFullBackupToJson(cardsToExport)
+                val outStream = getApplication<Application>().contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Não foi possível abrir o destino selecionado.")
+                outStream.use { stream ->
+                    stream.write(json.toByteArray(Charsets.UTF_8))
+                }
+                _backupStatusMessage.value = "Backup exportado com sucesso (${cardsToExport.size} palavras salvas)."
+            } catch (e: Exception) {
+                _backupStatusMessage.value = "Erro ao exportar backup: ${e.message ?: "falha na gravação"}"
+            }
+        }
+    }
+
+    fun importVocabularyBackupFromUri(uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val inStream = getApplication<Application>().contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado.")
+                val json = inStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val importedCards = WordBackupHelper.parseBackupFromJson(json)
+                if (importedCards.isEmpty()) {
+                    _backupStatusMessage.value = "O arquivo selecionado não contém palavras válidas para importar."
+                    return@launch
+                }
+
+                val existing = repository.getAllWordCardsSync()
+                val existingMap = existing.associateBy {
+                    "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}"
+                }
+
+                val newToInsert = mutableListOf<WordCard>()
+                var updatedCount = 0
+
+                importedCards.forEach { card ->
+                    val key = "${card.word.lowercase().trim()}||${card.origin.lowercase().trim()}"
+                    val current = existingMap[key]
+                    if (current == null) {
+                        newToInsert.add(card)
+                    } else {
+                        val merged = current.copy(
+                            repetitions = max(current.repetitions, card.repetitions),
+                            intervalDays = max(current.intervalDays, card.intervalDays),
+                            easinessFactor = if (card.repetitions > current.repetitions) card.easinessFactor else current.easinessFactor,
+                            nextReviewTimestamp = if (card.repetitions > current.repetitions) card.nextReviewTimestamp else current.nextReviewTimestamp,
+                            exampleSentence = current.exampleSentence.ifBlank { card.exampleSentence },
+                            exampleTranslation = current.exampleTranslation.ifBlank { card.exampleTranslation },
+                            isUserAdded = current.isUserAdded || card.isUserAdded
+                        )
+                        if (merged != current) {
+                            repository.updateWordCard(merged)
+                            updatedCount++
+                        }
+                    }
+                }
+
+                if (newToInsert.isNotEmpty()) {
+                    repository.insertWordCards(newToInsert)
+                }
+                triggerLocalBackup()
+                _backupStatusMessage.value = "Importação concluída: ${newToInsert.size} novas e $updatedCount atualizadas."
+            } catch (e: Exception) {
+                _backupStatusMessage.value = "Arquivo de backup inválido ou ilegível."
+            }
+        }
+    }
+
     fun triggerLocalBackup() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val currentCards = repository.getAllWordCardsSync()
                 val userAddedWords = currentCards.filter { it.isUserAdded }
-                com.example.data.repository.WordBackupHelper.saveBackup(userAddedWords)
+                WordBackupHelper.saveBackup(userAddedWords)
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Erro ao realizar backup de palavras: ${e.message}")
             }
@@ -1407,7 +2070,7 @@ class MainViewModel(
     fun autoRestoreUserWordsBackup() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val backupWords = com.example.data.repository.WordBackupHelper.restoreBackup()
+                val backupWords = WordBackupHelper.restoreBackup()
                 if (backupWords.isNotEmpty()) {
                     val currentCards = repository.getAllWordCardsSync()
                     val existingWordKeys = currentCards.map { "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}" }.toSet()
@@ -1432,6 +2095,7 @@ class MainViewModel(
         recordingTimerJob?.cancel()
         dialogueSequenceJob?.cancel()
         voiceAudioManager.release()
+        soundEffectsManager.release()
         super.onCleared()
     }
 }

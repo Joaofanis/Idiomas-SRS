@@ -2,8 +2,10 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -60,6 +62,9 @@ import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.MainViewModelFactory
 import com.example.ui.viewmodel.CardWithChoices
 import com.example.ui.viewmodel.ReadingFormat
+import com.example.ui.viewmodel.SessionCompletionSummary
+import com.example.ui.viewmodel.StreakStats
+import com.example.ui.viewmodel.StudyFocusMode
 import com.example.ui.viewmodel.WordAccuracyItem
 import com.example.ui.viewmodel.StudySummaryData
 import com.example.ui.viewmodel.VoiceCaptureTarget
@@ -116,13 +121,27 @@ fun MainAppScreen(
     viewModel: MainViewModel,
     onSpeakText: (String, String) -> Unit
 ) {
-    var activeTab by remember { mutableStateOf(0) } // 0: Treinar, 1: Dicionário, 2: Gerador IA, 3: Leitura, 4: Opções
-    
-    // Observadores de estado com controle de ciclo de vida seguro para evitar vazamentos de memória
+    var activeTab by remember { mutableStateOf(0) } // 0: Estudar, 1: Dicionário, 2: Escrita, 3: Leitura, 4: Gerar, 5: Progresso
+
     val reviewQueue by viewModel.stableReviewQueue.collectAsStateWithLifecycle()
-    
     val selectedLanguage by viewModel.selectedLanguage.collectAsStateWithLifecycle()
     val userName by viewModel.userName.collectAsStateWithLifecycle()
+    val languageProgressList by viewModel.languageProgressList.collectAsStateWithLifecycle()
+    val showApiKeyDialog by viewModel.showApiKeyDialog.collectAsStateWithLifecycle()
+    val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
+    val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
+    val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
+
+    val navItems = remember {
+        listOf(
+            Triple(0, "Estudar", Icons.Default.School),
+            Triple(1, "Dicionário", Icons.Default.Book),
+            Triple(2, "Escrita", Icons.Default.BorderColor),
+            Triple(3, "Leitura", Icons.Default.MenuBook),
+            Triple(4, "Gerar", Icons.Default.AutoAwesome),
+            Triple(5, "Progresso", Icons.Default.BarChart)
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -133,80 +152,62 @@ fun MainAppScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("system_navigation_bar"),
-                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 shadowElevation = 16.dp,
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
-                NavigationBar(
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
-                    containerColor = Color.Transparent,
-                    tonalElevation = 0.dp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    NavigationBarItem(
-                        selected = activeTab == 0,
-                        onClick = { activeTab = 0 },
-                        icon = { Icon(Icons.Default.School, contentDescription = "Treinar") },
-                        label = { Text("Estudar", fontWeight = FontWeight.Bold, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondary
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == 1,
-                        onClick = { activeTab = 1 },
-                        icon = { Icon(Icons.Default.Book, contentDescription = "Dicionário") },
-                        label = { Text("Dicionário", fontWeight = FontWeight.Bold, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondary
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == 2,
-                        onClick = { activeTab = 2 },
-                        icon = { Icon(Icons.Default.BarChart, contentDescription = "Desempenho") },
-                        label = { Text("Progresso", fontWeight = FontWeight.Bold, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondary
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == 3,
-                        onClick = { activeTab = 3 },
-                        icon = { Icon(Icons.Default.AutoAwesome, contentDescription = "Gerador IA") },
-                        label = { Text("Gerar", fontWeight = FontWeight.Bold, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondary
-                        )
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == 4,
-                        onClick = { activeTab = 4 },
-                        icon = { Icon(Icons.Default.MenuBook, contentDescription = "Modo Leitura") },
-                        label = { Text("Leitura", fontWeight = FontWeight.Bold, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            indicatorColor = MaterialTheme.colorScheme.secondary
-                        )
-                    )
+                    navItems.forEach { (tabIndex, label, icon) ->
+                        val isSelected = activeTab == tabIndex
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 52.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable { activeTab = tabIndex }
+                                .padding(vertical = 4.dp)
+                                .testTag("nav_tab_$tabIndex"),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                                        else Color.Transparent
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = label,
+                                    tint = if (isSelected) MaterialTheme.colorScheme.primary
+                                           else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = label,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -214,14 +215,17 @@ fun MainAppScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Top App Bar elegante customizada
             YvyraHeader(
                 selectedLanguage = selectedLanguage,
                 onLanguageSelected = { viewModel.setSelectedLanguage(it) },
-                userName = userName
+                languageProgressList = languageProgressList,
+                userName = userName,
+                streakStats = streakStats,
+                soundEffectsEnabled = soundEffectsEnabled,
+                onToggleSound = { viewModel.setSoundEffectsEnabled(!soundEffectsEnabled) },
+                onStreakClick = { activeTab = 5 }
             )
 
-            // Exibição condicional de abas
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -232,19 +236,30 @@ fun MainAppScreen(
                     0 -> TrainingTab(
                         viewModel = viewModel,
                         reviewQueue = reviewQueue,
-                        onSpeakWord = onSpeakText
+                        onSpeakWord = onSpeakText,
+                        onNavigateToTab = { activeTab = it }
                     )
                     1 -> DictionaryTab(
                         viewModel = viewModel,
                         selectedLanguage = selectedLanguage,
                         onSpeakWord = onSpeakText
                     )
-                    2 -> PerformanceTab(viewModel = viewModel, onNavigateToTab = { activeTab = it })
-                    3 -> AiGeneratorTab(viewModel = viewModel)
-                    4 -> ReadingTab(viewModel = viewModel, onSpeakText = onSpeakText)
+                    2 -> CreativeWritingTab(viewModel = viewModel)
+                    3 -> ReadingTab(viewModel = viewModel, onSpeakText = onSpeakText)
+                    4 -> AiGeneratorTab(viewModel = viewModel)
+                    5 -> PerformanceTab(viewModel = viewModel, onNavigateToTab = { activeTab = it })
                 }
             }
         }
+    }
+
+    if (showApiKeyDialog) {
+        OpenRouterKeyDialog(
+            currentKey = savedOpenRouterKey,
+            onSave = { viewModel.saveOpenRouterApiKey(it) },
+            onClear = { viewModel.clearOpenRouterApiKey() },
+            onDismiss = { viewModel.dismissApiKeyDialog() }
+        )
     }
 }
 
@@ -253,11 +268,15 @@ fun MainAppScreen(
 fun YvyraHeader(
     selectedLanguage: String,
     onLanguageSelected: (String) -> Unit,
-    userName: String
+    languageProgressList: List<LanguageProgress>,
+    userName: String,
+    streakStats: StreakStats,
+    soundEffectsEnabled: Boolean,
+    onToggleSound: () -> Unit,
+    onStreakClick: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
-    
-    // Calcula as iniciais do usuário para o avatar
+
     val initials = remember(userName) {
         val parts = userName.split(" ")
         if (parts.size >= 2) {
@@ -268,7 +287,15 @@ fun YvyraHeader(
             "JD"
         }
     }
-    
+
+    val currentFlag = when (selectedLanguage) {
+        "Inglês" -> "🇬🇧"
+        "Espanhol" -> "🇪🇸"
+        "Italiano" -> "🇮🇹"
+        else -> "🌐"
+    }
+    val currentStats = languageProgressList.find { it.language.equals(selectedLanguage, ignoreCase = true) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -278,7 +305,7 @@ fun YvyraHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -291,38 +318,88 @@ fun YvyraHeader(
                     letterSpacing = 1.1.sp
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                
-                // Dropdown para seleção de Idioma
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { menuExpanded = true }
-                        .padding(vertical = 2.dp)
-                ) {
-                    Text(
-                        text = selectedLanguage,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Serif
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Icon(
-                        Icons.Default.ArrowDropDown,
-                        contentDescription = "Selecionar Idioma",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    
+
+                Box {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { menuExpanded = true }
+                            .padding(vertical = 2.dp, horizontal = 2.dp)
+                            .testTag("header_language_selector")
+                    ) {
+                        Text(text = currentFlag, fontSize = 20.sp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = selectedLanguage,
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Serif
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (currentStats != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${currentStats.learnedCount}/${currentStats.totalCount}",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                        Icon(
+                            Icons.Default.ArrowDropDown,
+                            contentDescription = "Selecionar Idioma",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false },
                         modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                     ) {
                         listOf("Inglês", "Espanhol", "Italiano").forEach { lang ->
+                            val flag = when (lang) {
+                                "Inglês" -> "🇬🇧"
+                                "Espanhol" -> "🇪🇸"
+                                "Italiano" -> "🇮🇹"
+                                else -> "🌐"
+                            }
+                            val stats = languageProgressList.find { it.language.equals(lang, ignoreCase = true) }
+                            val isSelected = selectedLanguage.equals(lang, ignoreCase = true)
                             DropdownMenuItem(
-                                text = { Text(lang, fontWeight = FontWeight.Bold) },
+                                text = {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(flag, fontSize = 18.sp)
+                                        Column {
+                                            Text(
+                                                text = lang,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                                        else MaterialTheme.colorScheme.onSurface
+                                            )
+                                            if (stats != null) {
+                                                Text(
+                                                    text = "${stats.learnedCount}/${stats.totalCount} aprendidas • ${stats.pendingCount} p/ hoje",
+                                                    fontSize = 11.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                },
                                 onClick = {
                                     onLanguageSelected(lang)
                                     menuExpanded = false
@@ -333,21 +410,71 @@ fun YvyraHeader(
                 }
             }
 
-            // Avatar Circular dinâmico
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondary)
-                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = initials,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (streakStats.goalCompletedToday) MaterialTheme.colorScheme.secondaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        .clickable { onStreakClick() }
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                        .testTag("header_streak_pill")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocalFireDepartment,
+                        contentDescription = "Ofensiva diária",
+                        tint = if (streakStats.currentStreakDays > 0) MaterialTheme.colorScheme.tertiary
+                               else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text(
+                        text = "${streakStats.currentStreakDays}d",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleSound,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                        .testTag("header_sound_toggle_btn")
+                ) {
+                    Icon(
+                        imageVector = if (soundEffectsEnabled) Icons.AutoMirrored.Filled.VolumeUp
+                                      else Icons.AutoMirrored.Filled.VolumeOff,
+                        contentDescription = if (soundEffectsEnabled) "Silenciar efeitos sonoros" else "Ativar efeitos sonoros",
+                        tint = if (soundEffectsEnabled) MaterialTheme.colorScheme.primary
+                               else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = initials,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
     }
@@ -360,7 +487,8 @@ fun YvyraHeader(
 fun TrainingTab(
     viewModel: MainViewModel,
     reviewQueue: List<WordCard>,
-    onSpeakWord: (String, String) -> Unit
+    onSpeakWord: (String, String) -> Unit,
+    onNavigateToTab: (Int) -> Unit = {}
 ) {
     val selectedLanguage by viewModel.selectedLanguage.collectAsStateWithLifecycle()
     val languageProgressList by viewModel.languageProgressList.collectAsStateWithLifecycle()
@@ -380,13 +508,20 @@ fun TrainingTab(
     
     val localCorrect by viewModel.localValidationResult.collectAsStateWithLifecycle()
     val iaResult by viewModel.evaluationResult.collectAsStateWithLifecycle()
+    val writingAiStatusMessage by viewModel.writingAiStatusMessage.collectAsStateWithLifecycle()
+    val sessionCompletionSummary by viewModel.sessionCompletionSummary.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
     val explanation by viewModel.culturalExplanation.collectAsStateWithLifecycle()
     val isLoadingExplanation by viewModel.isLoadingExplanation.collectAsStateWithLifecycle()
 
     val activeCategory by viewModel.studyCategoryFilter.collectAsStateWithLifecycle()
     val activeDifficulty by viewModel.studyDifficultyFilter.collectAsStateWithLifecycle()
-
-    val wordCards by viewModel.allWordCards.collectAsStateWithLifecycle()
+    val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
+    val studyFocusMode by viewModel.studyFocusMode.collectAsStateWithLifecycle()
+    val focusModeCounts by viewModel.focusModeCounts.collectAsStateWithLifecycle()
+    val milestoneBannerMessage by viewModel.milestoneBannerMessage.collectAsStateWithLifecycle()
+    val generatingExampleCardId by viewModel.generatingExampleCardId.collectAsStateWithLifecycle()
+    val exampleErrorMessage by viewModel.exampleErrorMessage.collectAsStateWithLifecycle()
 
     val audioPlaybackState by viewModel.audioPlaybackState.collectAsStateWithLifecycle()
     val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()
@@ -399,7 +534,19 @@ fun TrainingTab(
 
     val focusManager = LocalFocusManager.current
 
-    if (reviewQueue.isEmpty()) {
+    if (sessionCompletionSummary != null) {
+        val summary = sessionCompletionSummary!!
+        ChallengeCompletedSection(
+            summary = summary,
+            currentProgress = currentProgress,
+            srsForecast = srsForecast,
+            onStartNext = { viewModel.startNextChallengeSequence() },
+            onViewProgress = {
+                viewModel.dismissSessionCompletion()
+                onNavigateToTab(5)
+            }
+        )
+    } else if (reviewQueue.isEmpty()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -464,6 +611,24 @@ fun TrainingTab(
                     }
                 }
             }
+            item(key = "empty_streak_goal") {
+                DailyGoalStreakCard(streakStats = streakStats, compact = true)
+            }
+            item(key = "empty_deck_dashboard") {
+                DeckPerformanceDashboard(
+                    languageProgress = currentProgress,
+                    forecast = srsForecast,
+                    onSelectFocusMode = { viewModel.setStudyFocusMode(it) }
+                )
+            }
+            item(key = "empty_focus_bar") {
+                FocusModeFilterBar(
+                    activeFocus = studyFocusMode,
+                    hardCount = focusModeCounts.first,
+                    dueCount = focusModeCounts.second,
+                    onSelectFocus = { viewModel.setStudyFocusMode(it) }
+                )
+            }
             item {
                 Box(
                     modifier = Modifier
@@ -480,26 +645,49 @@ fun TrainingTab(
                 }
             }
             item {
+                val emptyTitle = when (studyFocusMode) {
+                    StudyFocusMode.HARD -> "Nenhuma palavra difícil!"
+                    StudyFocusMode.DUE -> "Nenhuma revisão atrasada!"
+                    StudyFocusMode.ALL -> "A Memória está Firme!"
+                }
+                val emptyBody = when (studyFocusMode) {
+                    StudyFocusMode.HARD -> "Você não tem palavras com baixa facilidade ou erro recente em $selectedLanguage."
+                    StudyFocusMode.DUE -> "Todas as revisões programadas para hoje em $selectedLanguage foram concluídas."
+                    StudyFocusMode.ALL -> "Sua floresta da mente está verde. No momento, nenhum termo está programado para revisão em $selectedLanguage."
+                }
                 Text(
-                    text = "A Memória está Firme!",
+                    text = emptyTitle,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Sua floresta da mente está verde. No momento, nenhum termo está programado para revisão pelo sistema de repetição espaçada.",
+                    text = emptyBody,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                if (studyFocusMode != StudyFocusMode.ALL) {
+                    Button(
+                        onClick = { viewModel.setStudyFocusMode(StudyFocusMode.ALL) },
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("Voltar para Fila Padrão", fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                OutlinedButton(
+                    onClick = { onNavigateToTab(2) },
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Default.BorderColor, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Praticar na Aba Escrita", fontWeight = FontWeight.Bold)
+                }
             }
 
-            // Módulo de escrita criativa interativo aqui na tela vazia
-            item(key = "creative_writing") {
-                CreativeWritingModule(viewModel = viewModel, targetWordCard = null, allCards = wordCards)
-            }
-            
             item(key = "footer") {
                 Spacer(modifier = Modifier.height(60.dp))
             }
@@ -546,8 +734,45 @@ fun TrainingTab(
                 .fillMaxSize()
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            if (milestoneBannerMessage != null) {
+                item(key = "milestone_banner") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("milestone_banner"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = milestoneBannerMessage ?: "",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.dismissMilestoneBanner() },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Fechar celebração", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                            }
+                        }
+                    }
+                }
+            }
+
             if (activeCategory != null || activeDifficulty != null) {
                 item(key = "active_filter_focused_badge") {
                     val diffLabel = when (activeDifficulty) {
@@ -606,18 +831,24 @@ fun TrainingTab(
                 }
             }
 
-            item(key = "language_deck_selector") {
-                LanguageDeckSelector(
-                    selectedLanguage = selectedLanguage,
-                    onLanguageSelected = { viewModel.setSelectedLanguage(it) },
-                    progressList = languageProgressList
-                )
+            item(key = "daily_goal_streak_top") {
+                DailyGoalStreakCard(streakStats = streakStats, compact = true)
             }
 
             item(key = "deck_performance_dashboard") {
                 DeckPerformanceDashboard(
                     languageProgress = currentProgress,
-                    forecast = srsForecast
+                    forecast = srsForecast,
+                    onSelectFocusMode = { viewModel.setStudyFocusMode(it) }
+                )
+            }
+
+            item(key = "study_focus_bar") {
+                FocusModeFilterBar(
+                    activeFocus = studyFocusMode,
+                    hardCount = focusModeCounts.first,
+                    dueCount = focusModeCounts.second,
+                    onSelectFocus = { viewModel.setStudyFocusMode(it) }
                 )
             }
             // Indicador de Progresso e Modos de Treino
@@ -693,22 +924,41 @@ fun TrainingTab(
                         shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f))
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = voiceError ?: "",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = { viewModel.clearVoiceError() },
-                                modifier = Modifier.size(32.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Fechar aviso", tint = MaterialTheme.colorScheme.onErrorContainer)
+                                Text(
+                                    text = voiceError ?: "",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = { viewModel.clearVoiceError() },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Fechar aviso", tint = MaterialTheme.colorScheme.onErrorContainer)
+                                }
+                            }
+                            if (!hasOpenRouterKey) {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.clearVoiceError()
+                                        viewModel.openApiKeyDialog()
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("voice_error_config_key_btn")
+                                ) {
+                                    Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Configurar Chave OpenRouter", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
                             }
                         }
                     }
@@ -761,7 +1011,7 @@ fun TrainingTab(
                                     text = "ESCUTA ATIVA • ${currentCard.origin.uppercase()}",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.secondary,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
                                     letterSpacing = 1.2.sp
                                 )
                             }
@@ -832,7 +1082,7 @@ fun TrainingTab(
                                         text = currentCard.origin.uppercase(),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Black,
-                                        color = MaterialTheme.colorScheme.secondary,
+                                        color = MaterialTheme.colorScheme.secondaryContainer,
                                         letterSpacing = 1.5.sp
                                     )
                                 }
@@ -1000,6 +1250,60 @@ fun TrainingTab(
                             viewModel.submitPronunciationReview(currentCard, pronResult.similarityPercent)
                         }
                     )
+                }
+            }
+        }
+
+        if (isFlipped || selectedQuizOption != null || localCorrect != null || iaResult != null) {
+            item(key = "training_example_context") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WordExampleContextCard(
+                        card = currentCard,
+                        isGenerating = generatingExampleCardId == currentCard.id,
+                        playbackState = audioPlaybackState,
+                        audioKey = "ex_study_${currentCard.id}",
+                        onGenerateExample = { viewModel.generateExampleSentence(currentCard) },
+                        onSpeakExample = {
+                            viewModel.speakText("ex_study_${currentCard.id}", currentCard.exampleSentence, currentCard.origin)
+                        },
+                        onStopAudio = { viewModel.stopAudioPlayback() }
+                    )
+                    if (exampleErrorMessage != null) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f))
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = exampleErrorMessage ?: "",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = { viewModel.clearExampleError() }, modifier = Modifier.size(28.dp)) {
+                                        Icon(Icons.Default.Close, contentDescription = "Fechar aviso", modifier = Modifier.size(16.dp))
+                                    }
+                                }
+                                if (!hasOpenRouterKey) {
+                                    TextButton(
+                                        onClick = {
+                                            viewModel.clearExampleError()
+                                            viewModel.openApiKeyDialog()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text("Configurar Chave OpenRouter", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1309,14 +1613,17 @@ fun TrainingTab(
                                         }
                                     }
 
-                                    // Oferece validação com IA do Gemini para sinônimos inteligentes!
+                                    // Oferece validação inteligente / similaridade para sinônimos
                                     if (iaResult == null) {
                                         Button(
                                             onClick = { viewModel.requestEvaluationFromGemini(currentCard) },
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(48.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                                contentColor = MaterialTheme.colorScheme.onTertiary
+                                            ),
                                             enabled = !isChecking
                                         ) {
                                             if (isChecking) {
@@ -1324,28 +1631,64 @@ fun TrainingTab(
                                             } else {
                                                 Icon(Icons.Default.AutoAwesome, "IA")
                                                 Spacer(modifier = Modifier.width(8.dp))
-                                                Text("Utilizar IA para avaliar sinônimo", fontWeight = FontWeight.Bold)
+                                                Text(
+                                                    if (hasOpenRouterKey) "Utilizar IA para avaliar sinônimo"
+                                                    else "Avaliar similaridade / sinônimo",
+                                                    fontWeight = FontWeight.Bold
+                                                )
                                             }
                                         }
                                     }
 
-                                    // Exibe resposta da IA se houver
+                                    if (writingAiStatusMessage != null && iaResult == null) {
+                                        Card(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = CardDefaults.cardColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                                            )
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = writingAiStatusMessage ?: "",
+                                                    fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                if (!hasOpenRouterKey) {
+                                                    TextButton(
+                                                        onClick = { viewModel.openApiKeyDialog() },
+                                                        contentPadding = PaddingValues(0.dp)
+                                                    ) {
+                                                        Icon(Icons.Default.VpnKey, contentDescription = null, modifier = Modifier.size(14.dp))
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text("Configurar Chave OpenRouter Gratuita", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Exibe resposta da avaliação se houver (sem exibir "IA: Resposta Incorreta" ao errar)
                                     if (iaResult != null) {
+                                        val isAccepted = iaResult?.isCorrect == true
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(
-                                                    if (iaResult?.isCorrect == true) SuccessGreen.copy(alpha = 0.1f)
-                                                    else FailRed.copy(alpha = 0.1f)
+                                                    if (isAccepted) SuccessGreen.copy(alpha = 0.1f)
+                                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                                                 )
                                                 .padding(12.dp)
                                         ) {
                                             Text(
-                                                text = if (iaResult?.isCorrect == true) "🤖 IA: Resposta Aceita! (Nota SRS: ${iaResult?.score}/5)"
-                                                       else "🤖 IA: Resposta Incorreta",
+                                                text = if (isAccepted) "Resposta Aceita! (Nota SRS: ${iaResult?.score}/5)"
+                                                       else "Tradução esperada: ${currentCard.translation}",
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (iaResult?.isCorrect == true) SuccessGreen else FailRed,
+                                                color = if (isAccepted) SuccessGreen else MaterialTheme.colorScheme.onSurface,
                                                 fontSize = 13.sp
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
@@ -1358,7 +1701,7 @@ fun TrainingTab(
                                             Button(
                                                 onClick = { viewModel.nextCard() },
                                                 colors = ButtonDefaults.buttonColors(
-                                                    containerColor = if (iaResult?.isCorrect == true) SuccessGreen else FailRed
+                                                    containerColor = if (isAccepted) SuccessGreen else MaterialTheme.colorScheme.primary
                                                 ),
                                                 modifier = Modifier.align(Alignment.End)
                                             ) {
@@ -1368,7 +1711,7 @@ fun TrainingTab(
                                         }
                                     }
 
-                                    // Permite avaliação forçada manual do próprio aluno por segurança/flexibilidade
+                                    // Permite avaliação manual do próprio aluno
                                     if (iaResult == null) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -1696,11 +2039,6 @@ fun TrainingTab(
             }
         }
 
-        // Módulo de Escrita Criativa interativo para praticar em tempo real com a palavra do cartão ativo!
-        item {
-            CreativeWritingModule(viewModel = viewModel, targetWordCard = currentCard)
-        }
-
         item {
             Spacer(modifier = Modifier.height(60.dp))
         }
@@ -1822,18 +2160,18 @@ fun DictionaryTab(
     val selectedCategoryFilter by viewModel.dictionaryCategoryFilter.collectAsStateWithLifecycle()
     val stats by viewModel.dictionaryStats.collectAsStateWithLifecycle()
     val audioPlaybackState by viewModel.audioPlaybackState.collectAsStateWithLifecycle()
-    
-    // Estado local para o TextField para garantir fluidez total na digitação
+    val generatingExampleCardId by viewModel.generatingExampleCardId.collectAsStateWithLifecycle()
+    val exampleErrorMessage by viewModel.exampleErrorMessage.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+
     var localSearchQuery by remember { mutableStateOf(searchQueryFlow) }
-    
-    // Sincroniza o estado local se o global mudar externamente
+
     LaunchedEffect(searchQueryFlow) {
         if (localSearchQuery != searchQueryFlow) {
             localSearchQuery = searchQueryFlow
         }
     }
 
-    // Debounce: atualiza o ViewModel somente após 300ms de inatividade
     LaunchedEffect(localSearchQuery) {
         if (localSearchQuery != searchQueryFlow) {
             kotlinx.coroutines.delay(300)
@@ -1842,284 +2180,378 @@ fun DictionaryTab(
     }
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingCard by remember { mutableStateOf<WordCard?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+    val learnedPct = if (stats.first > 0) ((stats.second.toFloat() / stats.first) * 100).toInt() else 0
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Cabeçalho compacto com resumo + botão "+ Nova" sem FAB sobrepondo os cards
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            LanguageDeckSelector(
-                selectedLanguage = selectedLanguage,
-                onLanguageSelected = { viewModel.setSelectedLanguage(it) },
-                progressList = viewModel.languageProgressList.collectAsStateWithLifecycle().value
-            )
-            Text(
-                text = "Dicionário de Estudos ($selectedLanguage)",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                modifier = Modifier.padding(top = 10.dp)
-            )
-
-            // Resumo de Progresso no Dicionário
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(50.dp)) {
-                        CircularProgressIndicator(
-                            progress = { if (stats.first > 0) stats.second.toFloat() / stats.first else 0f },
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                            strokeWidth = 6.dp,
-                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                        Text(
-                            text = if (stats.first > 0) "${((stats.second.toFloat() / stats.first) * 100).toInt()}%" else "0%",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    
-                    Column {
-                        Text(
-                            text = "Seu Vocabulário em $selectedLanguage",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "${stats.second}",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = " / ${stats.first} palavras aprendidas",
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Barra de pesquisa
-            OutlinedTextField(
-                value = localSearchQuery,
-                onValueChange = { localSearchQuery = it },
-                placeholder = { Text("Pesquisar palavra ou tradução...") },
-                leadingIcon = { Icon(Icons.Default.Search, "Pesquisar") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("search_bar_input"),
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Dicionário ($selectedLanguage)",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
                 )
-            )
-
-            // Filtros de Categoria (Chip Row)
-            if (categoryList.size > 1) {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 4.dp)
-                ) {
-                    items(categoryList, key = { it }) { cat ->
-                        val isSelected = selectedCategoryFilter == cat
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { viewModel.updateDictionaryCategory(cat) },
-                            label = { Text(cat, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-                            )
-                        )
-                    }
-                }
-            }
-
-            if (filteredCards.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (localSearchQuery.isNotEmpty()) "Nenhuma palavra encontrada para '$localSearchQuery'." else "Nenhuma palavra salva em $selectedLanguage. Adicione um novo termo ou tente a aba Gerador IA!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(24.dp)
+                        text = "${stats.second}/${stats.first} aprendidas ($learnedPct%)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "• ${filteredCards.size} exibidas",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
-                ) {
-                    items(filteredCards, key = { it.id }) { card ->
-                        DictionaryCardItem(
-                            card = card,
-                            playbackState = audioPlaybackState,
-                            onSpeak = { viewModel.speakText("dict_${card.id}", card.word, card.origin) },
-                            onStopAudio = { viewModel.stopAudioPlayback() },
-                            onDelete = { viewModel.deleteWordCard(card) },
-                            onResetSrs = { viewModel.resetCardSrs(card) }
+            }
+
+            Button(
+                onClick = { showAddDialog = true },
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .height(42.dp)
+                    .testTag("add_card_fab")
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Adicionar palavra", modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Nova", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            }
+        }
+
+        if (exampleErrorMessage != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f))
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = exampleErrorMessage ?: "",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.weight(1f)
                         )
+                        IconButton(onClick = { viewModel.clearExampleError() }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Fechar aviso", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    if (!hasOpenRouterKey) {
+                        TextButton(
+                            onClick = {
+                                viewModel.clearExampleError()
+                                viewModel.openApiKeyDialog()
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text("Configurar Chave OpenRouter", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
         }
 
-        // FAB manual para o Dicionário substituindo o Scaffold aninhado
-        FloatingActionButton(
-            onClick = { showAddDialog = true },
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = Color.White,
+        // Barra de pesquisa compacta
+        OutlinedTextField(
+            value = localSearchQuery,
+            onValueChange = { localSearchQuery = it },
+            placeholder = { Text("Pesquisar palavra ou tradução...", fontSize = 13.sp) },
+            leadingIcon = { Icon(Icons.Default.Search, "Pesquisar") },
+            trailingIcon = {
+                if (localSearchQuery.isNotEmpty()) {
+                    IconButton(onClick = {
+                        localSearchQuery = ""
+                        viewModel.updateDictionarySearch("")
+                    }) {
+                        Icon(Icons.Default.Close, contentDescription = "Limpar busca")
+                    }
+                }
+            },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 16.dp, end = 16.dp)
-                .testTag("add_card_fab")
-        ) {
-            Icon(Icons.Default.Add, "Adicionar palavra")
+                .fillMaxWidth()
+                .testTag("search_bar_input"),
+            shape = RoundedCornerShape(12.dp),
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+            )
+        )
+
+        // Filtros de Categoria (Chip Row)
+        if (categoryList.size > 1) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(categoryList, key = { it }) { cat ->
+                    val isSelected = selectedCategoryFilter == cat
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { viewModel.updateDictionaryCategory(cat) },
+                        label = { Text(cat, fontSize = 12.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = Color.White
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+                        )
+                    )
+                }
+            }
+        }
+
+        if (filteredCards.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (localSearchQuery.isNotEmpty()) "Nenhuma palavra encontrada para '$localSearchQuery'."
+                           else "Nenhuma palavra salva em $selectedLanguage. Toque em '+ Nova' ou use a aba Gerar!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(24.dp)
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 20.dp)
+            ) {
+                items(filteredCards, key = { it.id }) { card ->
+                    DictionaryCardItem(
+                        card = card,
+                        playbackState = audioPlaybackState,
+                        isGeneratingExample = generatingExampleCardId == card.id,
+                        onSpeak = { viewModel.speakText("dict_${card.id}", card.word, card.origin) },
+                        onStopAudio = { viewModel.stopAudioPlayback() },
+                        onGenerateExample = { viewModel.generateExampleSentence(card) },
+                        onSpeakExample = {
+                            viewModel.speakText("ex_dict_${card.id}", card.exampleSentence, card.origin)
+                        },
+                        onEdit = { editingCard = card },
+                        onDelete = { viewModel.deleteWordCard(card) },
+                        onResetSrs = { viewModel.resetCardSrs(card) }
+                    )
+                }
+            }
         }
     }
 
     // DIALOG PARA CADASTRO DE PALAVRA MANUAL
     if (showAddDialog) {
-        var word by remember { mutableStateOf("") }
-        var trans by remember { mutableStateOf("") }
-        var pron by remember { mutableStateOf("") }
-        var cat by remember { mutableStateOf("") }
-        val defaultOrigin = selectedLanguage
-        var origin by remember { mutableStateOf(defaultOrigin) }
-        var info by remember { mutableStateOf("") }
+        WordFormDialog(
+            title = "Novo Termo Manual",
+            confirmLabel = "Cadastrar",
+            initialWord = "",
+            initialTranslation = "",
+            initialPronunciation = "",
+            initialCategory = "",
+            initialOrigin = selectedLanguage,
+            initialContext = "",
+            onDismiss = { showAddDialog = false },
+            onConfirm = { w, t, p, c, o, ctx ->
+                viewModel.insertManualWord(w, t, p, c, o, ctx)
+                showAddDialog = false
+            }
+        )
+    }
 
-        Dialog(onDismissRequest = { showAddDialog = false }) {
-            Card(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 500.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    // DIALOG PARA EDIÇÃO DE PALAVRA CADASTRADA (MANUAL OU IA)
+    val cardToEdit = editingCard
+    if (cardToEdit != null) {
+        WordFormDialog(
+            title = "Editar Palavra",
+            confirmLabel = "Salvar Alterações",
+            initialWord = cardToEdit.word,
+            initialTranslation = cardToEdit.translation,
+            initialPronunciation = cardToEdit.pronunciation,
+            initialCategory = cardToEdit.category,
+            initialOrigin = cardToEdit.origin,
+            initialContext = cardToEdit.culturalContext,
+            onDismiss = { editingCard = null },
+            onConfirm = { w, t, p, c, o, ctx ->
+                viewModel.updateWordCard(cardToEdit, w, t, p, c, o, ctx)
+                editingCard = null
+            }
+        )
+    }
+}
+
+@Composable
+fun WordFormDialog(
+    title: String,
+    confirmLabel: String,
+    initialWord: String,
+    initialTranslation: String,
+    initialPronunciation: String,
+    initialCategory: String,
+    initialOrigin: String,
+    initialContext: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String, String, String, String, String, String) -> Unit
+) {
+    var word by remember(initialWord) { mutableStateOf(initialWord) }
+    var trans by remember(initialTranslation) { mutableStateOf(initialTranslation) }
+    var pron by remember(initialPronunciation) { mutableStateOf(initialPronunciation) }
+    var cat by remember(initialCategory) { mutableStateOf(initialCategory) }
+    var origin by remember(initialOrigin) { mutableStateOf(initialOrigin) }
+    var info by remember(initialContext) { mutableStateOf(initialContext) }
+    var originDropdownExpanded by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            LazyColumn(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                LazyColumn(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item {
-                        Text(
-                            text = "Novo Termo Manual",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                item {
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
-                    item {
+                item {
+                    OutlinedTextField(
+                        value = word,
+                        onValueChange = { word = it },
+                        label = { Text("Palavra/Expressão") },
+                        modifier = Modifier.fillMaxWidth().testTag("word_form_word"),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
+
+                item {
+                    OutlinedTextField(
+                        value = trans,
+                        onValueChange = { trans = it },
+                        label = { Text("Tradução em Português") },
+                        modifier = Modifier.fillMaxWidth().testTag("word_form_translation"),
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
-                            value = word,
-                            onValueChange = { word = it },
-                            label = { Text("Palavra/Expressão (Ex: Ciao)") },
-                            modifier = Modifier.fillMaxWidth(),
+                            value = pron,
+                            onValueChange = { pron = it },
+                            label = { Text("Pronúncia") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(8.dp)
+                        )
+                        OutlinedTextField(
+                            value = cat,
+                            onValueChange = { cat = it },
+                            label = { Text("Categoria") },
+                            modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(8.dp)
                         )
                     }
+                }
 
-                    item {
-                        OutlinedTextField(
-                            value = trans,
-                            onValueChange = { trans = it },
-                            label = { Text("Tradução (Ex: Olá/Tchau)") },
+                item {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { originDropdownExpanded = true },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(8.dp)
-                        )
-                    }
-
-                    item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = pron,
-                                onValueChange = { pron = it },
-                                label = { Text("Pronúncia") },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            OutlinedTextField(
-                                value = cat,
-                                onValueChange = { cat = it },
-                                label = { Text("Categoria") },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(8.dp)
-                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Idioma: $origin")
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Escolher idioma")
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = originDropdownExpanded,
+                            onDismissRequest = { originDropdownExpanded = false }
+                        ) {
+                            listOf("Inglês", "Espanhol", "Italiano").forEach { lang ->
+                                DropdownMenuItem(
+                                    text = { Text(lang) },
+                                    onClick = {
+                                        origin = lang
+                                        originDropdownExpanded = false
+                                    }
+                                )
+                            }
                         }
                     }
+                }
 
-                    item {
-                        OutlinedTextField(
-                            value = origin,
-                            onValueChange = { origin = it },
-                            label = { Text("Idioma Origem (Ex: Inglês, Espanhol)") },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    }
+                item {
+                    OutlinedTextField(
+                        value = info,
+                        onValueChange = { info = it },
+                        label = { Text("Contexto Cultural") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                }
 
-                    item {
-                        OutlinedTextField(
-                            value = info,
-                            onValueChange = { info = it },
-                            label = { Text("Breve Contexto Cultural") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 2,
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            OutlinedButton(
-                                onClick = { showAddDialog = false },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Voltar")
-                            }
-                            Button(
-                                onClick = {
-                                    if (word.isNotBlank() && trans.isNotBlank()) {
-                                        viewModel.insertManualWord(word, trans, pron, cat, origin, info)
-                                        showAddDialog = false
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                enabled = word.isNotBlank() && trans.isNotBlank()
-                            ) {
-                                Text("Cadastrar")
-                            }
+                            Text("Cancelar")
+                        }
+                        Button(
+                            onClick = {
+                                if (word.isNotBlank() && trans.isNotBlank()) {
+                                    onConfirm(word, trans, pron, cat, origin, info)
+                                }
+                            },
+                            modifier = Modifier.weight(1f).testTag("word_form_submit"),
+                            enabled = word.isNotBlank() && trans.isNotBlank()
+                        ) {
+                            Text(confirmLabel)
                         }
                     }
                 }
@@ -2132,14 +2564,17 @@ fun DictionaryTab(
 fun DictionaryCardItem(
     card: WordCard,
     playbackState: AudioPlaybackState,
+    isGeneratingExample: Boolean,
     onSpeak: () -> Unit,
     onStopAudio: () -> Unit,
+    onGenerateExample: () -> Unit,
+    onSpeakExample: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onResetSrs: () -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
-    // Determina a classificação da força da palavra com base nas repetições no SRS
     val strengthText = when {
         card.repetitions == 0 -> "Novo"
         card.repetitions < 3 -> "Fixando"
@@ -2149,7 +2584,6 @@ fun DictionaryCardItem(
     val strengthColor = when {
         card.repetitions == 0 -> MaterialTheme.colorScheme.tertiary
         card.repetitions < 3 -> InfoLight
-        card.repetitions <= 5 -> SuccessGreen
         else -> SuccessGreen
     }
 
@@ -2158,19 +2592,19 @@ fun DictionaryCardItem(
             .fillMaxWidth()
             .clickable { isExpanded = !isExpanded },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Seção Texto com Speaker Neural
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     NeuralSpeakerButton(
                         audioKey = "dict_${card.id}",
@@ -2179,44 +2613,62 @@ fun DictionaryCardItem(
                         onStop = onStopAudio,
                         contentDescription = "Ouvir ${card.word}"
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = card.word,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.primary,
-                            fontFamily = FontFamily.Serif
+                            fontFamily = FontFamily.Serif,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = card.translation,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    // Badge SRS
                     Box(
                         modifier = Modifier
-                            .background(strengthColor.copy(alpha = 0.15f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .background(strengthColor.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = strengthText,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
+                            fontWeight = FontWeight.Bold,
                             color = strengthColor
                         )
                     }
 
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.size(40.dp).testTag("edit_word_btn_${card.id}")
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Editar palavra",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(40.dp).testTag("delete_word_btn_${card.id}")
+                    ) {
                         Icon(
                             Icons.Default.Delete,
                             contentDescription = "Excluir cartão",
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.78f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -2228,13 +2680,13 @@ fun DictionaryCardItem(
                     modifier = Modifier.padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                     Row {
                         Text("Pronúncia: ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(card.pronunciation, fontSize = 12.sp)
                     }
                     Row {
-                        Text("Etnia/Língua: ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("Idioma: ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         Text(card.origin, fontSize = 12.sp)
                     }
                     Row {
@@ -2242,33 +2694,43 @@ fun DictionaryCardItem(
                         Text(card.category, fontSize = 12.sp)
                     }
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text("Sabedoria e Curiosidade:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Text("Contexto Cultural:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Text(
                         text = card.culturalContext,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f)
                     )
-                    
-                    // Dados técnicos do SRS em fonte menor decorativa
-                    Divider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 4.dp))
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 4.dp))
+
+                    WordExampleContextCard(
+                        card = card,
+                        isGenerating = isGeneratingExample,
+                        playbackState = playbackState,
+                        audioKey = "ex_dict_${card.id}",
+                        onGenerateExample = onGenerateExample,
+                        onSpeakExample = onSpeakExample,
+                        onStopAudio = onStopAudio
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 4.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Fator Facilidade: ${String.format("%.2f", card.easinessFactor)}", fontSize = 10.sp, color = Color.Gray)
-                            Text("Repetições: ${card.repetitions}", fontSize = 10.sp, color = Color.Gray)
-                            Text("Intervalo: ${card.intervalDays} dias", fontSize = 10.sp, color = Color.Gray)
+                            Text("Fator Facilidade: ${String.format("%.2f", card.easinessFactor)}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Repetições: ${card.repetitions} • Intervalo: ${card.intervalDays}d", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        
+
                         TextButton(
                             onClick = onResetSrs,
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                         ) {
                             Icon(Icons.Default.Refresh, null, modifier = Modifier.size(12.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Marcar como difícil (Reset)", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Marcar como difícil", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2287,6 +2749,7 @@ fun AiGeneratorTab(viewModel: MainViewModel) {
     val isGenerating by viewModel.isGeneratingAiWords.collectAsStateWithLifecycle()
     val message by viewModel.aiGenerationMessage.collectAsStateWithLifecycle()
     val currentSelectedLanguage by viewModel.selectedLanguage.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
 
     var userWordsInput by remember { mutableStateOf("") }
     var selectedEtnia by remember(currentSelectedLanguage) { mutableStateOf(currentSelectedLanguage) }
@@ -2307,6 +2770,12 @@ fun AiGeneratorTab(viewModel: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 10.dp, bottom = 40.dp)
     ) {
+        if (!hasOpenRouterKey) {
+            item(key = "ai_key_banner_generator") {
+                OpenRouterMissingKeyBanner(onConfigureClick = { viewModel.openApiKeyDialog() })
+            }
+        }
+
         item {
             Text(
                 text = "Importador Inteligente em Massa (IA)",
@@ -2566,18 +3035,38 @@ fun AiGeneratorTab(viewModel: MainViewModel) {
             }
         }
 
-            // --- SISTEMA DE PREVIEW DAS PALAVRAS GERADAS ---
             val generationMessage = message
             if (generationMessage != null) {
+                val isSuccessMsg = generationMessage.startsWith("Geramos") || generationMessage.startsWith("Todas")
                 item {
-                    Text(
-                        text = generationMessage,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSuccessMsg) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f)
+                                             else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = generationMessage,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSuccessMsg) MaterialTheme.colorScheme.onSecondaryContainer
+                                        else MaterialTheme.colorScheme.onTertiaryContainer,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (!hasOpenRouterKey && !isSuccessMsg) {
+                                TextButton(onClick = { viewModel.openApiKeyDialog() }) {
+                                    Text("Configurar Chave OpenRouter Gratuita", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -2674,7 +3163,7 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
     val summary by viewModel.studySummary.collectAsStateWithLifecycle()
     val weeklyData by viewModel.weeklyStats.collectAsStateWithLifecycle()
     val topMistakes by viewModel.wordAccuracyList.collectAsStateWithLifecycle()
-    val allCards by viewModel.allWordCards.collectAsStateWithLifecycle()
+    val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
     
     var showSettings by remember { mutableStateOf(false) }
 
@@ -2683,18 +3172,18 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
+                modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.86f)
             ) {
-                Column(modifier = Modifier.padding(24.dp)) {
+                Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Configurações", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        IconButton(onClick = { showSettings = false }) { Icon(Icons.Default.Close, null) }
+                        IconButton(onClick = { showSettings = false }) { Icon(Icons.Default.Close, "Fechar configurações") }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     SettingsTab(viewModel = viewModel)
                 }
             }
@@ -2725,11 +3214,15 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
                 }
                 IconButton(
                     onClick = { showSettings = true },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                    modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape).testTag("open_settings_btn")
                 ) {
                     Icon(Icons.Default.Settings, "Configurações", tint = MaterialTheme.colorScheme.primary)
                 }
             }
+        }
+
+        item {
+            DailyGoalStreakCard(streakStats = streakStats, compact = false)
         }
 
         // Grelha de Métricas 2x2
@@ -2821,11 +3314,6 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
             items(topMistakes, key = { "mistake_${it.wordId}" }) { item ->
                 WordPerformanceItem(item)
             }
-        }
-
-        // Adiciona o módulo de escrita criativa livre ao final para prática extra
-        item {
-            CreativeWritingModule(viewModel = viewModel, allCards = allCards)
         }
     }
 }
@@ -3507,7 +3995,8 @@ fun LanguageDeckSelector(
 @Composable
 fun DeckPerformanceDashboard(
     languageProgress: LanguageProgress?,
-    forecast: List<Pair<String, Int>>
+    forecast: List<Pair<String, Int>>,
+    onSelectFocusMode: (StudyFocusMode) -> Unit = {}
 ) {
     if (languageProgress == null) return
 
@@ -3540,21 +4029,24 @@ fun DeckPerformanceDashboard(
             ) {
                 DashboardStatItem(
                     label = "Retenção",
-                    value = "${(languageProgress.retentionAverage * 10f).roundToInt()}%",
+                    value = "${languageProgress.retentionAverage.roundToInt()}%",
                     icon = Icons.Default.ShowChart,
-                    color = SuccessGreen
+                    color = SuccessGreen,
+                    onClick = { onSelectFocusMode(StudyFocusMode.ALL) }
                 )
                 DashboardStatItem(
                     label = "Difíceis",
                     value = languageProgress.highDifficultyCount.toString(),
                     icon = Icons.Default.History,
-                    color = Color(0xFFE53935)
+                    color = MaterialTheme.colorScheme.tertiary,
+                    onClick = { onSelectFocusMode(StudyFocusMode.HARD) }
                 )
                 DashboardStatItem(
                     label = "Para Hoje",
                     value = languageProgress.pendingCount.toString(),
                     icon = Icons.Default.Schedule,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = InfoLight,
+                    onClick = { onSelectFocusMode(StudyFocusMode.DUE) }
                 )
             }
             
@@ -3601,11 +4093,23 @@ fun DeckPerformanceDashboard(
 }
 
 @Composable
-fun DashboardStatItem(label: String, value: String, icon: ImageVector, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+fun DashboardStatItem(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    color: Color,
+    onClick: (() -> Unit)? = null
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
         Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = color)
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = Color.Gray, fontSize = 9.sp)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
     }
 }
 
@@ -3685,6 +4189,8 @@ fun ReadingTab(
     val isProcessingConversation by viewModel.isProcessingConversation.collectAsStateWithLifecycle()
     val voiceError by viewModel.voiceErrorMessage.collectAsStateWithLifecycle()
 
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -3692,6 +4198,11 @@ fun ReadingTab(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(top = 10.dp, bottom = 80.dp)
     ) {
+        if (!hasOpenRouterKey) {
+            item(key = "reading_key_banner") {
+                OpenRouterMissingKeyBanner(onConfigureClick = { viewModel.openApiKeyDialog() })
+            }
+        }
         item(key = "reading_header") {
             Column {
                 Text(
@@ -3779,19 +4290,38 @@ fun ReadingTab(
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f))
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = voiceError ?: "",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { viewModel.clearVoiceError() }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = "Fechar erro")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = voiceError ?: "",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { viewModel.clearVoiceError() }, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Default.Close, contentDescription = "Fechar erro")
+                            }
+                        }
+                        if (!hasOpenRouterKey) {
+                            TextButton(
+                                onClick = {
+                                    viewModel.clearVoiceError()
+                                    viewModel.openApiKeyDialog()
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.testTag("reading_voice_error_config_key_btn")
+                            ) {
+                                Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Configurar Chave OpenRouter", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }
@@ -4123,15 +4653,39 @@ fun ReadingContent(
 @Composable
 fun SettingsTab(viewModel: MainViewModel) {
     val userName by viewModel.userName.collectAsStateWithLifecycle()
+    val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
+    val dailyGoalTarget by viewModel.dailyGoalTarget.collectAsStateWithLifecycle()
+    val backupStatusMessage by viewModel.backupStatusMessage.collectAsStateWithLifecycle()
     val appVersion = viewModel.appVersion
     
     var nameInput by remember { mutableStateOf(userName) }
     var isEditingName by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportVocabularyBackupToUri(uri)
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importVocabularyBackupFromUri(uri)
+        }
+    }
+
+    if (showHelpDialog) {
+        SrsHelpDialog(onDismiss = { showHelpDialog = false })
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Perfil / Header
         item(key = "header_profile") {
@@ -4141,13 +4695,13 @@ fun SettingsTab(viewModel: MainViewModel) {
                 shape = RoundedCornerShape(24.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(64.dp)
+                            .size(58.dp)
                             .background(MaterialTheme.colorScheme.primary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
@@ -4161,14 +4715,14 @@ fun SettingsTab(viewModel: MainViewModel) {
                     Column {
                         Text(
                             text = "Olá, $userName!",
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
                             text = "Continue sua jornada linguística",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
                         )
                     }
                 }
@@ -4181,12 +4735,12 @@ fun SettingsTab(viewModel: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp)
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Text(
                         text = "Configuração do Perfil",
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 12.dp)
+                        modifier = Modifier.padding(bottom = 10.dp)
                     )
 
                     if (isEditingName) {
@@ -4202,7 +4756,7 @@ fun SettingsTab(viewModel: MainViewModel) {
                                     viewModel.updateUserName(nameInput)
                                     isEditingName = false
                                 }) {
-                                    Icon(Icons.Default.Check, "Salvar")
+                                    Icon(Icons.Default.Check, "Salvar nome")
                                 }
                             }
                         )
@@ -4216,11 +4770,158 @@ fun SettingsTab(viewModel: MainViewModel) {
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Nome de Usuário", fontSize = 14.sp, color = Color.Gray)
+                                Text("Nome de Usuário", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(userName, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                             }
-                            Icon(Icons.Default.Edit, "Editar", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Edit, "Editar nome", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
+                    }
+                }
+            }
+        }
+
+        // Efeitos Sonoros e Meta Diária
+        item(key = "sound_and_goal_config") {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_sound_goal_card"),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "Som e Meta Diária",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Efeitos Sonoros Musicais", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                "Tons suaves ao virar card, acertar, errar e bater metas",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = soundEffectsEnabled,
+                            onCheckedChange = { viewModel.setSoundEffectsEnabled(it) },
+                            modifier = Modifier.testTag("settings_sound_switch")
+                        )
+                    }
+
+                    if (soundEffectsEnabled) {
+                        OutlinedButton(
+                            onClick = { viewModel.playTestSoundEffect() },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("test_sound_btn")
+                        ) {
+                            Icon(Icons.Default.MusicNote, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Testar Efeito Sonoro", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Meta Diária de Revisões: $dailyGoalTarget/dia", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(5, 10, 15, 20, 30).forEach { goal ->
+                                val isSelected = dailyGoalTarget == goal
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { viewModel.setDailyGoalTarget(goal) }
+                                        .testTag("daily_goal_chip_$goal"),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = goal.toString(),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                                    else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "openrouter_key_config") {
+            val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_openrouter_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (hasOpenRouterKey) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                     else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.VpnKey,
+                            contentDescription = "Chave OpenRouter",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Chave OpenRouter (IA Gratuita)",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = if (hasOpenRouterKey) "Status: Configurada (modelos :free ativos)"
+                                       else "Status: Não configurada neste aparelho",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (hasOpenRouterKey) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Modelos gratuitos usados: xiaomi/mimo-v2-flash:free, tngtech/deepseek-r1t2-chimera:free, fish-audio/s3-pro:free e fish-audio/transcribe-2-pro:free.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = { viewModel.openApiKeyDialog() },
+                        modifier = Modifier.fillMaxWidth().testTag("open_api_key_dialog_btn"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(
+                            if (hasOpenRouterKey) "Alterar ou Remover Chave" else "Configurar Chave OpenRouter",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -4228,11 +4929,38 @@ fun SettingsTab(viewModel: MainViewModel) {
 
         item(key = "label_system") {
             Text(
-                text = "Sistema e Aplicativo",
+                text = "Backup e Sistema",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
             )
+        }
+
+        if (backupStatusMessage != null) {
+            item(key = "backup_status_banner") {
+                Card(
+                    modifier = Modifier.fillMaxWidth().testTag("backup_status_banner"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = backupStatusMessage ?: "",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(onClick = { viewModel.clearBackupStatus() }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Fechar aviso de backup")
+                        }
+                    }
+                }
+            }
         }
 
         item(key = "settings_rows_card") {
@@ -4242,31 +4970,38 @@ fun SettingsTab(viewModel: MainViewModel) {
             ) {
                 Column {
                     SettingsRow(
-                        icon = Icons.Default.Info,
-                        title = "Versão do App",
-                        subtitle = appVersion,
-                        onClick = {}
+                        icon = Icons.Default.UploadFile,
+                        title = "Exportar Backup (.json)",
+                        subtitle = "Salvar palavras, exemplos e progresso SRS em arquivo",
+                        onClick = { exportBackupLauncher.launch("idiomas_srs_backup.json") }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
                     SettingsRow(
-                        icon = Icons.Default.Notifications,
-                        title = "Lembretes Diários",
-                        subtitle = "Ativado para as 09:00",
-                        onClick = {}
+                        icon = Icons.Default.RestorePage,
+                        title = "Importar Backup (.json)",
+                        subtitle = "Restaurar vocabulário e progresso de outro aparelho",
+                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
                     SettingsRow(
-                        icon = Icons.Default.HelpOutline,
-                        title = "Ajuda e Suporte",
-                        subtitle = "Dúvidas sobre o SRS",
-                        onClick = {}
+                        icon = Icons.AutoMirrored.Filled.HelpOutline,
+                        title = "Guia do SRS e Ajuda",
+                        subtitle = "Como funcionam revisões, ofensiva e IA gratuita",
+                        onClick = { showHelpDialog = true }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
                     SettingsRow(
                         icon = Icons.Default.CloudDownload,
                         title = "Importar Palavras Padrão",
-                        subtitle = "Adicionar 250+ palavras de Inglês para estudo",
+                        subtitle = "Completar vocabulário base de Inglês",
                         onClick = { viewModel.injectMissingEnglishWords() }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                    SettingsRow(
+                        icon = Icons.Default.Info,
+                        title = "Versão do App",
+                        subtitle = appVersion,
+                        onClick = { showHelpDialog = true }
                     )
                 }
             }
@@ -4279,7 +5014,7 @@ fun SettingsTab(viewModel: MainViewModel) {
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -4301,7 +5036,7 @@ fun SettingsTab(viewModel: MainViewModel) {
                     Text(
                         text = "Simule a passagem do tempo para forçar que palavras agendadas para revisão fiquem prontas para o treino imediato.",
                         fontSize = 13.sp,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     
                     if (timeShift > 0) {
@@ -4372,7 +5107,7 @@ fun SettingsTab(viewModel: MainViewModel) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.15f)),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f))
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(18.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -4412,15 +5147,15 @@ fun SettingsTab(viewModel: MainViewModel) {
         }
 
         item(key = "footer_settings") {
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Yvyra Language Learning Project\nConstruído com Gemini AI",
+                text = "Idiomas SRS • Repetição Espaçada & IA Gratuita",
                 textAlign = TextAlign.Center,
                 fontSize = 11.sp,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
@@ -4449,6 +5184,327 @@ fun SettingsRow(
 }
 
 // ==========================================
+// ABA 2: ESCRITA CRIATIVA (SEPARADA E FILTRADA POR IDIOMA)
+// ==========================================
+@Composable
+fun CreativeWritingTab(viewModel: MainViewModel) {
+    val selectedLanguage by viewModel.selectedLanguage.collectAsStateWithLifecycle()
+    val cardsByLanguage by viewModel.cardsByLanguage.collectAsStateWithLifecycle()
+    val activeWord by viewModel.creativeWritingWord.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+    var filterQuery by remember(selectedLanguage) { mutableStateOf("") }
+
+    LaunchedEffect(selectedLanguage, activeWord?.id) {
+        if (activeWord != null && !activeWord!!.origin.equals(selectedLanguage, ignoreCase = true)) {
+            viewModel.selectCreativeWritingWord(null)
+        }
+    }
+
+    val filteredWords = remember(cardsByLanguage, filterQuery) {
+        if (filterQuery.isBlank()) cardsByLanguage
+        else cardsByLanguage.filter {
+            it.word.contains(filterQuery, ignoreCase = true) ||
+            it.translation.contains(filterQuery, ignoreCase = true)
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(top = 10.dp, bottom = 80.dp)
+    ) {
+        if (!hasOpenRouterKey) {
+            item(key = "writing_key_banner") {
+                OpenRouterMissingKeyBanner(onConfigureClick = { viewModel.openApiKeyDialog() })
+            }
+        }
+
+        item(key = "writing_tab_header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Escrita Criativa ($selectedLanguage)",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                    )
+                    Text(
+                        text = "Monte frases reais usando apenas palavras de $selectedLanguage.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
+                    )
+                }
+                if (cardsByLanguage.isNotEmpty()) {
+                    FilledTonalButton(
+                        onClick = { viewModel.selectCreativeWritingWord(cardsByLanguage.random()) },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("creative_random_word_btn")
+                    ) {
+                        Icon(Icons.Default.Shuffle, contentDescription = "Sortear palavra", modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Sortear", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        if (cardsByLanguage.isNotEmpty()) {
+            item(key = "writing_word_search") {
+                OutlinedTextField(
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = { Text("Filtrar palavra em $selectedLanguage...", fontSize = 13.sp) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Filtrar") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        }
+
+        item(key = "creative_writing_module") {
+            CreativeWritingModule(
+                viewModel = viewModel,
+                targetWordCard = null,
+                allCards = filteredWords
+            )
+        }
+    }
+}
+
+@Composable
+fun ChallengeCompletedSection(
+    summary: SessionCompletionSummary,
+    currentProgress: LanguageProgress?,
+    srsForecast: List<Pair<String, Int>>,
+    onStartNext: () -> Unit,
+    onViewProgress: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(top = 12.dp, bottom = 80.dp)
+    ) {
+        item(key = "challenge_completed_card") {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("challenge_completed_card"),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MilitaryTech,
+                            contentDescription = "Sequência concluída",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(38.dp)
+                        )
+                    }
+
+                    Text(
+                        text = "Sequência Concluída!",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Text(
+                        text = "Você completou ${summary.totalAnswered} cartões em ${summary.language}. Suas estatísticas foram atualizadas!",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(vertical = 14.dp, horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${summary.correctCount}", fontWeight = FontWeight.Black, fontSize = 22.sp, color = SuccessGreen)
+                            Text("Acertos", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${summary.wrongCount}", fontWeight = FontWeight.Black, fontSize = 22.sp, color = FailRed)
+                            Text("Revisar", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${summary.accuracyPercent}%", fontWeight = FontWeight.Black, fontSize = 22.sp, color = MaterialTheme.colorScheme.primary)
+                            Text("Precisão", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Button(
+                        onClick = onStartNext,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("start_next_sequence_btn"),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Iniciar Próxima Sequência", fontWeight = FontWeight.Bold)
+                    }
+
+                    OutlinedButton(
+                        onClick = onViewProgress,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ver Progresso Completo", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        item(key = "completed_updated_dashboard") {
+            DeckPerformanceDashboard(
+                languageProgress = currentProgress,
+                forecast = srsForecast
+            )
+        }
+    }
+}
+
+@Composable
+fun OpenRouterMissingKeyBanner(onConfigureClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.VpnKey,
+                contentDescription = "Chave IA",
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Ative os recursos de IA gratuita",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = "Cole sua chave gratuita do OpenRouter para gerar textos, traduções e voz neural.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
+                )
+            }
+            TextButton(onClick = onConfigureClick) {
+                Text("Configurar", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun OpenRouterKeyDialog(
+    currentKey: String,
+    onSave: (String) -> Unit,
+    onClear: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var keyInput by remember(currentKey) { mutableStateOf(currentKey) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Configurar OpenRouter (IA Gratuita)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "O app usa apenas modelos gratuitos (:free). Cole sua chave do OpenRouter (ex: sk-or-v1-...) para salvar localmente neste dispositivo.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = keyInput,
+                    onValueChange = { keyInput = it },
+                    label = { Text("Chave OpenRouter") },
+                    placeholder = { Text("sk-or-v1-...") },
+                    modifier = Modifier.fillMaxWidth().testTag("openrouter_key_input"),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (currentKey.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = {
+                                onClear()
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Text("Remover")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancelar")
+                    }
+                    Button(
+                        onClick = { onSave(keyInput) },
+                        enabled = keyInput.isNotBlank(),
+                        modifier = Modifier.weight(1f).testTag("save_openrouter_key_btn")
+                    ) {
+                        Text("Salvar")
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==========================================
 // MÓDULO DE ESCRITA CRIATIVA (REDAÇÃO IA)
 // ==========================================
 @Composable
@@ -4457,13 +5513,12 @@ fun CreativeWritingModule(
     targetWordCard: WordCard? = null,
     allCards: List<WordCard> = emptyList()
 ) {
-    // Collect state
     val activeWord by viewModel.creativeWritingWord.collectAsStateWithLifecycle()
     val sentence by viewModel.creativeWritingSentence.collectAsStateWithLifecycle()
     val isEvaluating by viewModel.isEvaluatingCreativeWriting.collectAsStateWithLifecycle()
     val feedback by viewModel.creativeWritingFeedback.collectAsStateWithLifecycle()
+    val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
 
-    // Sync selected word if targetWordCard changes
     LaunchedEffect(targetWordCard) {
         if (targetWordCard != null) {
             viewModel.selectCreativeWritingWord(targetWordCard)
@@ -4489,30 +5544,34 @@ fun CreativeWritingModule(
                 )
             }
             Text(
-                text = "Escreva uma frase usando a palavra de estudo para receber feedbacks inteligentes do Ancião IA.",
+                text = "Escreva uma frase usando a palavra de estudo para receber feedbacks inteligentes.",
                 fontSize = 11.sp,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
             )
 
             if (targetWordCard == null && activeWord == null) {
                 if (allCards.isNotEmpty()) {
-                    // Seletor de Palavra para Escrita
-                    Text("Escolha uma palavra para praticar:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    androidx.compose.foundation.lazy.LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Text("Escolha uma palavra para praticar:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         items(allCards, key = { it.id }) { card ->
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
                                     .clickable { viewModel.selectCreativeWritingWord(card) }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text(card.word, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = "${card.word} (${card.translation})",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
                             }
                         }
                     }
@@ -4521,7 +5580,11 @@ fun CreativeWritingModule(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Cadastre ao menos uma palavra no dicionário para praticar a escrita!", fontSize = 11.sp, color = Color.Gray)
+                        Text(
+                            "Nenhuma palavra encontrada neste filtro/idioma.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             } else {
@@ -4531,27 +5594,27 @@ fun CreativeWritingModule(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                            .padding(10.dp),
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f))
+                            .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Palavra Alvo: ${currentWord.word}",
+                                text = "Palavra Alvo (${currentWord.origin}): ${currentWord.word}",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
                                 text = "Tradução: ${currentWord.translation}",
-                                fontSize = 11.sp,
-                                color = Color.Gray
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
                         if (targetWordCard == null) {
                             IconButton(onClick = { viewModel.selectCreativeWritingWord(null) }) {
-                                Icon(Icons.Default.Close, "Limpar escolha", tint = Color.Gray, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Close, "Trocar palavra", tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -4561,7 +5624,7 @@ fun CreativeWritingModule(
                     TextField(
                         value = sentence,
                         onValueChange = { viewModel.updateCreativeWritingSentence(it) },
-                        placeholder = { Text("Ex: Crie um parágrafo ou frase inteira...") },
+                        placeholder = { Text("Escreva uma frase com '${currentWord.word}'...") },
                         modifier = Modifier.fillMaxWidth().testTag("creative_writing_input"),
                         minLines = 3,
                         maxLines = 5,
@@ -4585,7 +5648,10 @@ fun CreativeWritingModule(
                         } else {
                             Icon(Icons.Default.Check, "Submeter")
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Pedir Feedback para IA", fontWeight = FontWeight.Bold)
+                            Text(
+                                if (hasOpenRouterKey) "Pedir Feedback para IA" else "Verificar Frase",
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
 
@@ -4595,8 +5661,8 @@ fun CreativeWritingModule(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                                 .padding(12.dp)
                         ) {
                             Column {
@@ -4605,15 +5671,28 @@ fun CreativeWritingModule(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Icon(Icons.Default.AutoAwesome, "IA Feedback", tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
-                                    Text("Feedback do Ancião IA:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary)
+                                    Text(
+                                        text = if (hasOpenRouterKey) "Feedback do Tutor IA:" else "Análise da Frase:",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = feedback ?: "",
                                     fontSize = 12.sp,
-                                    lineHeight = 16.sp,
+                                    lineHeight = 18.sp,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                if (!hasOpenRouterKey) {
+                                    TextButton(
+                                        onClick = { viewModel.openApiKeyDialog() },
+                                        contentPadding = PaddingValues(0.dp)
+                                    ) {
+                                        Text("Configurar Chave OpenRouter Gratuita", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
                             }
                         }
                     }
@@ -4622,7 +5701,7 @@ fun CreativeWritingModule(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Selecione um termo para treinar a redação.", fontSize = 11.sp, color = Color.Gray)
+                        Text("Selecione um termo para treinar a redação.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
