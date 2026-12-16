@@ -81,6 +81,15 @@ data class VoiceConversationTurn(
     val correction: String? = null
 )
 
+data class GitHubUpdateVisualEvent(
+    val id: Long,
+    val title: String,
+    val detail: String,
+    val addedWords: Int,
+    val updatedWords: Int,
+    val hasApkUpdate: Boolean = false
+)
+
 data class CardWithChoices(
     val card: WordCard,
     val choices: List<String>
@@ -157,6 +166,14 @@ class MainViewModel(
 
     private val _githubSyncStatus = MutableStateFlow<String?>(null)
     val githubSyncStatus: StateFlow<String?> = _githubSyncStatus.asStateFlow()
+
+    private val _githubSyncIsSuccess = MutableStateFlow<Boolean?>(null)
+    val githubSyncIsSuccess: StateFlow<Boolean?> = _githubSyncIsSuccess.asStateFlow()
+
+    private val _githubUpdateSuccessEvent = MutableStateFlow<GitHubUpdateVisualEvent?>(null)
+    val githubUpdateSuccessEvent: StateFlow<GitHubUpdateVisualEvent?> = _githubUpdateSuccessEvent.asStateFlow()
+
+    private var githubSuccessBannerJob: Job? = null
 
     private val _lastGitHubSyncTimeText = MutableStateFlow(prefs.getString("last_github_sync_text", null))
     val lastGitHubSyncTimeText: StateFlow<String?> = _lastGitHubSyncTimeText.asStateFlow()
@@ -2165,6 +2182,23 @@ class MainViewModel(
 
     fun clearGitHubSyncStatus() {
         _githubSyncStatus.value = null
+        _githubSyncIsSuccess.value = null
+    }
+
+    fun dismissGitHubUpdateSuccessEvent() {
+        githubSuccessBannerJob?.cancel()
+        _githubUpdateSuccessEvent.value = null
+    }
+
+    private fun triggerGitHubSuccessEffect(event: GitHubUpdateVisualEvent, autoDismissMs: Long = 6500L) {
+        githubSuccessBannerJob?.cancel()
+        _githubUpdateSuccessEvent.value = event
+        if (autoDismissMs > 0L) {
+            githubSuccessBannerJob = viewModelScope.launch {
+                delay(autoDismissMs)
+                _githubUpdateSuccessEvent.value = null
+            }
+        }
     }
 
     fun dismissApkUpdateBanner() {
@@ -2186,6 +2220,7 @@ class MainViewModel(
 
         if (source.isBlank()) {
             if (!silentIfUnconfigured) {
+                _githubSyncIsSuccess.value = false
                 _githubSyncStatus.value = "Configure seu repositório do GitHub (ex: usuario/Idiomas-SRS) antes de atualizar."
             }
             return
@@ -2194,6 +2229,7 @@ class MainViewModel(
         _isSyncingGitHub.value = true
         if (!silentIfUnconfigured) {
             _githubSyncStatus.value = null
+            _githubSyncIsSuccess.value = null
         }
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -2232,7 +2268,26 @@ class MainViewModel(
                         append(" Nova versão do APK (${report.availableAppUpdate.versionName}) disponível!")
                     }
                 }
+                _githubSyncIsSuccess.value = true
                 _githubSyncStatus.value = summaryMsg
+
+                if (!silentIfUnconfigured || report.addedWords > 0 || report.updatedWords > 0 || report.availableAppUpdate != null) {
+                    val eventTitle = when {
+                        report.addedWords > 0 || report.updatedWords > 0 -> "Atualização aplicada com sucesso!"
+                        report.availableAppUpdate != null -> "Atualização verificada com sucesso!"
+                        else -> "Sincronização concluída com sucesso!"
+                    }
+                    triggerGitHubSuccessEffect(
+                        GitHubUpdateVisualEvent(
+                            id = System.currentTimeMillis(),
+                            title = eventTitle,
+                            detail = summaryMsg,
+                            addedWords = report.addedWords,
+                            updatedWords = report.updatedWords,
+                            hasApkUpdate = report.availableAppUpdate != null
+                        )
+                    )
+                }
 
                 if (report.addedWords > 0 || report.updatedWords > 0) {
                     soundEffectsManager.play(SoundEffectsManager.SoundCue.SUCCESS)
@@ -2242,6 +2297,7 @@ class MainViewModel(
                 }
             }.onFailure { err ->
                 if (!silentIfUnconfigured) {
+                    _githubSyncIsSuccess.value = false
                     _githubSyncStatus.value = err.message ?: "Erro ao conectar ao GitHub. Verifique sua internet e o repositório."
                 }
             }

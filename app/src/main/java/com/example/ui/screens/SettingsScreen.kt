@@ -4,6 +4,15 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -512,6 +521,7 @@ fun SettingsTab(viewModel: MainViewModel) {
             val autoSync by viewModel.autoSyncGitHubOnStart.collectAsStateWithLifecycle()
             val isSyncing by viewModel.isSyncingGitHub.collectAsStateWithLifecycle()
             val syncStatus by viewModel.githubSyncStatus.collectAsStateWithLifecycle()
+            val syncIsSuccess by viewModel.githubSyncIsSuccess.collectAsStateWithLifecycle()
             val lastSyncText by viewModel.lastGitHubSyncTimeText.collectAsStateWithLifecycle()
             val apkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
             val settingsContext = LocalContext.current
@@ -519,11 +529,30 @@ fun SettingsTab(viewModel: MainViewModel) {
             var repoInput by remember(savedRepo) { mutableStateOf(savedRepo) }
             var branchInput by remember(savedBranch) { mutableStateOf(savedBranch) }
 
+            val githubCardColor by animateColorAsState(
+                targetValue = when {
+                    syncIsSuccess == true -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                    syncIsSuccess == false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.30f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                },
+                animationSpec = tween(350),
+                label = "settings_github_card_color"
+            )
+            val githubCardBorder by animateColorAsState(
+                targetValue = when {
+                    syncIsSuccess == true -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                    syncIsSuccess == false -> MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
+                    else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                },
+                animationSpec = tween(350),
+                label = "settings_github_card_border"
+            )
+
             Card(
                 modifier = Modifier.fillMaxWidth().testTag("settings_github_sync_card"),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                colors = CardDefaults.cardColors(containerColor = githubCardColor),
+                border = BorderStroke(if (syncIsSuccess != null) 1.5.dp else 1.dp, githubCardBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
@@ -534,9 +563,14 @@ fun SettingsTab(viewModel: MainViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CloudSync,
+                            imageVector = when {
+                                syncIsSuccess == true -> Icons.Default.CheckCircle
+                                syncIsSuccess == false -> Icons.Default.ErrorOutline
+                                else -> Icons.Default.CloudSync
+                            },
                             contentDescription = "Atualização via GitHub",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = if (syncIsSuccess == false) MaterialTheme.colorScheme.error
+                                   else MaterialTheme.colorScheme.primary
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -550,6 +584,33 @@ fun SettingsTab(viewModel: MainViewModel) {
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        if (isSyncing || syncIsSuccess != null) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = when {
+                                    isSyncing -> MaterialTheme.colorScheme.primaryContainer
+                                    syncIsSuccess == true -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.error
+                                },
+                                modifier = Modifier.testTag("settings_github_sync_badge")
+                            ) {
+                                Text(
+                                    text = when {
+                                        isSyncing -> "Sincronizando"
+                                        syncIsSuccess == true -> "Atualizado"
+                                        else -> "Erro"
+                                    },
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        isSyncing -> MaterialTheme.colorScheme.onPrimaryContainer
+                                        syncIsSuccess == true -> MaterialTheme.colorScheme.onPrimary
+                                        else -> MaterialTheme.colorScheme.onError
+                                    }
+                                )
+                            }
                         }
                     }
 
@@ -593,29 +654,49 @@ fun SettingsTab(viewModel: MainViewModel) {
                         )
                     }
 
-                    if (!syncStatus.isNullOrBlank()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                                .testTag("github_sync_status_banner"),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = syncStatus ?: "",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f)
+                    AnimatedVisibility(
+                        visible = !syncStatus.isNullOrBlank(),
+                        enter = expandVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (syncIsSuccess == false) MaterialTheme.colorScheme.errorContainer
+                                    else MaterialTheme.colorScheme.secondaryContainer,
+                            border = BorderStroke(
+                                1.dp,
+                                if (syncIsSuccess == false) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                             )
-                            IconButton(
-                                onClick = { viewModel.clearGitHubSyncStatus() },
-                                modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("github_sync_status_banner"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = "Fechar status", modifier = Modifier.size(16.dp))
+                                Icon(
+                                    imageVector = if (syncIsSuccess == false) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = if (syncIsSuccess == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = syncStatus ?: "",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (syncIsSuccess == false) MaterialTheme.colorScheme.onErrorContainer
+                                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = { viewModel.clearGitHubSyncStatus() },
+                                    modifier = Modifier.minimumInteractiveComponentSize()
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Fechar status", modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }

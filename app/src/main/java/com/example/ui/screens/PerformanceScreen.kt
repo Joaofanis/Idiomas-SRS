@@ -46,6 +46,7 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
     val lastGitHubSyncTimeText by viewModel.lastGitHubSyncTimeText.collectAsStateWithLifecycle()
     val isSyncingGitHub by viewModel.isSyncingGitHub.collectAsStateWithLifecycle()
     val githubSyncStatus by viewModel.githubSyncStatus.collectAsStateWithLifecycle()
+    val githubSyncIsSuccess by viewModel.githubSyncIsSuccess.collectAsStateWithLifecycle()
     
     var showSettings by remember { mutableStateOf(false) }
 
@@ -113,6 +114,7 @@ fun PerformanceTab(viewModel: MainViewModel, onNavigateToTab: (Int) -> Unit) {
                 lastSyncText = lastGitHubSyncTimeText,
                 isSyncing = isSyncingGitHub,
                 syncStatus = githubSyncStatus,
+                syncIsSuccess = githubSyncIsSuccess,
                 onSyncNow = { viewModel.syncFromGitHub() },
                 onOpenSettings = { showSettings = true },
                 onDismissStatus = { viewModel.clearGitHubSyncStatus() }
