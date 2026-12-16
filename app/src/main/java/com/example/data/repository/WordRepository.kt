@@ -49,6 +49,14 @@ class WordRepository(val dao: WordCardDao) {
         dao.deleteAllReviewLogs()
     }
 
+    suspend fun getAllReviewLogsSync(): List<ReviewLog> = dao.getAllReviewLogsSync()
+
+    suspend fun insertReviewLog(log: ReviewLog): Long = dao.insertReviewLog(log)
+
+    suspend fun insertReviewLogs(logs: List<ReviewLog>) {
+        logs.forEach { dao.insertReviewLog(it) }
+    }
+
     suspend fun seedInitialVocabulary(context: Context): Int {
         return VocabularySeedManager.seedInitialVocabularyIfNeeded(context, dao)
     }

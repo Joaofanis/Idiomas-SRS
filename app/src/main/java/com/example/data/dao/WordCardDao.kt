@@ -51,6 +51,9 @@ interface WordCardDao {
     @Query("SELECT * FROM review_logs ORDER BY timestamp DESC")
     fun getAllReviewLogs(): Flow<List<ReviewLog>>
 
+    @Query("SELECT * FROM review_logs ORDER BY timestamp DESC")
+    suspend fun getAllReviewLogsSync(): List<ReviewLog>
+
     @Query("SELECT * FROM review_logs WHERE timestamp >= :startDayTime ORDER BY timestamp DESC")
     fun getReviewLogsSince(startDayTime: Long): Flow<List<ReviewLog>>
 

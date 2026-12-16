@@ -38,6 +38,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.data.database.AppDatabase
 import com.example.data.model.LanguageProgress
 import com.example.data.repository.WordRepository
+import com.example.ui.viewmodel.VoiceCaptureTarget
 import com.example.ui.components.GitHubApkUpdateBanner
 import com.example.ui.components.GitHubUpdateSuccessEffectBanner
 import com.example.ui.components.VoiceErrorInlineCard
@@ -291,6 +292,12 @@ fun MainAppScreen(
                         error = errMsg,
                         hasOpenRouterKey = hasOpenRouterKey,
                         onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                        onUseNativeSpeechClick = {
+                            viewModel.startNativeVoiceRecognition(
+                                target = viewModel.lastVoiceTarget.value ?: VoiceCaptureTarget.CARD_PRONUNCIATION,
+                                language = selectedLanguage
+                            )
+                        },
                         onDismiss = { viewModel.clearVoiceError() },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )

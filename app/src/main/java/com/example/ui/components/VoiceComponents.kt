@@ -208,6 +208,7 @@ fun VoiceErrorInlineCard(
     error: String,
     hasOpenRouterKey: Boolean,
     onConfigureKeyClick: (() -> Unit)? = null,
+    onUseNativeSpeechClick: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -225,7 +226,7 @@ fun VoiceErrorInlineCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -257,6 +258,26 @@ fun VoiceErrorInlineCard(
                     )
                 }
             }
+
+            if (onUseNativeSpeechClick != null) {
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onUseNativeSpeechClick()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(42.dp).testTag("use_native_speech_btn")
+                ) {
+                    Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Falar com Voz Nativa do Android (Custo Zero)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+
             if (!hasOpenRouterKey && onConfigureKeyClick != null) {
                 TextButton(
                     onClick = {
@@ -578,6 +599,7 @@ fun VoiceConversationPanel(
     lastVoiceTarget: VoiceCaptureTarget? = null,
     hasOpenRouterKey: Boolean = true,
     onConfigureKeyClick: (() -> Unit)? = null,
+    onUseNativeSpeechClick: (() -> Unit)? = null,
     onDismissVoiceError: () -> Unit = {}
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -755,6 +777,7 @@ fun VoiceConversationPanel(
                             error = voiceError,
                             hasOpenRouterKey = hasOpenRouterKey,
                             onConfigureKeyClick = onConfigureKeyClick,
+                            onUseNativeSpeechClick = onUseNativeSpeechClick,
                             onDismiss = onDismissVoiceError
                         )
                     }

@@ -1,7 +1,7 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "2.8.3",
+  "latestVersionCode": 6,
+  "latestVersionName": "2.8.4",
   "apkUrl": "releases/Idiomas-SRS-v1.0.apk",
-  "releaseNotes": "Gravação de voz PCM WAV 16kHz mais confiável e feedback visual inline e global ao parar a gravação em todos os botões de fala.",
+  "releaseNotes": "Reconhecimento de voz nativo do Android integrado para contornar restrições de créditos (HTTP 402) do OpenRouter (custo zero). Backup automático persistente e restauração de progresso para manter 100% dos dados nas atualizações do app.",
   "vocabularyPath": "github_sync/vocabulary_updates.json"
 }

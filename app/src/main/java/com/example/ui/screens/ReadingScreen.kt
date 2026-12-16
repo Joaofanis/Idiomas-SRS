@@ -423,6 +423,13 @@ fun ReadingTab(
                                 error = voiceError!!,
                                 hasOpenRouterKey = hasOpenRouterKey,
                                 onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                onUseNativeSpeechClick = {
+                                    viewModel.startNativeVoiceRecognition(
+                                        target = VoiceCaptureTarget.SEGMENT_PRONUNCIATION,
+                                        language = selectedLanguage,
+                                        expectedText = selectedSegment
+                                    )
+                                },
                                 onDismiss = { viewModel.clearVoiceError() }
                             )
                         }
@@ -479,6 +486,12 @@ fun ReadingTab(
                 lastVoiceTarget = lastVoiceTarget,
                 hasOpenRouterKey = hasOpenRouterKey,
                 onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                onUseNativeSpeechClick = {
+                    viewModel.startNativeVoiceRecognition(
+                        target = VoiceCaptureTarget.VOICE_CONVERSATION,
+                        language = selectedLanguage
+                    )
+                },
                 onDismissVoiceError = { viewModel.clearVoiceError() }
             )
         }

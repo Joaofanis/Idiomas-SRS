@@ -794,6 +794,13 @@ fun TrainingTab(
                                 error = voiceError!!,
                                 hasOpenRouterKey = hasOpenRouterKey,
                                 onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                onUseNativeSpeechClick = {
+                                    viewModel.startNativeVoiceRecognition(
+                                        target = VoiceCaptureTarget.CARD_PRONUNCIATION,
+                                        language = selectedLanguage,
+                                        expectedText = currentCard.word
+                                    )
+                                },
                                 onDismiss = { viewModel.clearVoiceError() }
                             )
                         }
@@ -1084,6 +1091,13 @@ fun TrainingTab(
                                         error = voiceError!!,
                                         hasOpenRouterKey = hasOpenRouterKey,
                                         onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                        onUseNativeSpeechClick = {
+                                            viewModel.startNativeVoiceRecognition(
+                                                target = VoiceCaptureTarget.WRITING_ANSWER,
+                                                language = selectedLanguage,
+                                                expectedText = currentCard.word
+                                            )
+                                        },
                                         onDismiss = { viewModel.clearVoiceError() }
                                     )
                                 }
@@ -1574,6 +1588,13 @@ fun TrainingTab(
                                                 error = voiceError!!,
                                                 hasOpenRouterKey = hasOpenRouterKey,
                                                 onConfigureKeyClick = { viewModel.openApiKeyDialog() },
+                                                onUseNativeSpeechClick = {
+                                                    viewModel.startNativeVoiceRecognition(
+                                                        target = VoiceCaptureTarget.LISTENING_DICTATION,
+                                                        language = selectedLanguage,
+                                                        expectedText = currentCard.word
+                                                    )
+                                                },
                                                 onDismiss = { viewModel.clearVoiceError() }
                                             )
                                         }

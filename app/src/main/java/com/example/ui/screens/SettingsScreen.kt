@@ -515,6 +515,146 @@ fun SettingsTab(viewModel: MainViewModel) {
             }
         }
 
+        item(key = "voice_engine_config") {
+            val speechEngine by viewModel.speechRecognitionEngine.collectAsStateWithLifecycle()
+
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_voice_engine_card"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "Reconhecimento de Voz",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Reconhecimento de Voz (STT)",
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = if (speechEngine == "NATIVE")
+                                    "Modo Nativo do Android ativo (100% gratuito, sem créditos)"
+                                else
+                                    "Modo Automático (OpenRouter com fallback nativo inteligente)",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Escolha como o microfone deve transcrever sua pronúncia e fala nos exercícios:",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setSpeechRecognitionEngine("AUTO") }
+                                .testTag("engine_auto_chip"),
+                            color = if (speechEngine == "AUTO") MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (speechEngine == "AUTO") MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = speechEngine == "AUTO",
+                                        onClick = { viewModel.setSpeechRecognitionEngine("AUTO") },
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = "Automático",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Text(
+                                    text = "OpenRouter com fallback nativo se der 402 ou sem saldo",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setSpeechRecognitionEngine("NATIVE") }
+                                .testTag("engine_native_chip"),
+                            color = if (speechEngine == "NATIVE") MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.5.dp,
+                                if (speechEngine == "NATIVE") MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    RadioButton(
+                                        selected = speechEngine == "NATIVE",
+                                        onClick = { viewModel.setSpeechRecognitionEngine("NATIVE") },
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = "Nativo Android",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Text(
+                                    text = "100% Gratuito no aparelho. Sem chave, sem créditos e sem erro 402",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "github_sync_config") {
             val savedRepo by viewModel.githubRepoSource.collectAsStateWithLifecycle()
             val savedBranch by viewModel.githubBranch.collectAsStateWithLifecycle()
@@ -764,6 +904,42 @@ fun SettingsTab(viewModel: MainViewModel) {
             )
         }
 
+        item(key = "backup_safety_tip") {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("backup_safety_tip_card"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Security,
+                        contentDescription = "Proteção de Dados",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Como atualizar o app sem perder seus dados:",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = "• Ao baixar uma nova versão (.apk), instale DIRETAMENTE por cima da versão existente (NUNCA desinstale o app).\n• O Android preserva o banco de dados interno intacto.\n• O app agora realiza backup automático completo de todas as cartas e revisões no armazenamento seguro.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+
         if (backupStatusMessage != null) {
             item(key = "backup_status_banner") {
                 Card(
@@ -797,6 +973,13 @@ fun SettingsTab(viewModel: MainViewModel) {
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column {
+                    SettingsRow(
+                        icon = Icons.Default.Restore,
+                        title = "Restaurar Backup Automático Local",
+                        subtitle = "Recuperar histórico salvo na memória protegida do aparelho",
+                        onClick = { viewModel.restoreUserWordsBackup() }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
                     SettingsRow(
                         icon = Icons.Default.UploadFile,
                         title = "Exportar Backup (.json)",

@@ -12,6 +12,7 @@ import com.example.data.api.GeminiGeneratedWord
 import com.example.data.api.GeminiManager
 import com.example.data.api.OpenRouterHttpException
 import com.example.data.audio.AudioPlaybackState
+import com.example.data.audio.NativeSpeechRecognizer
 import com.example.data.audio.SoundEffectsManager
 import com.example.data.audio.VoiceAudioManager
 import com.example.data.model.ReviewLog
@@ -114,10 +115,20 @@ class MainViewModel(
     // --- Configurações do Usuário ---
     private val prefs = application.getSharedPreferences("yvyra_prefs", android.content.Context.MODE_PRIVATE)
     private val voiceAudioManager = VoiceAudioManager(application.applicationContext, viewModelScope)
+    private val nativeSpeechRecognizer = NativeSpeechRecognizer(application.applicationContext)
     private val soundEffectsManager = SoundEffectsManager(prefs.getBoolean("sound_effects_enabled", true))
 
     val audioPlaybackState: StateFlow<AudioPlaybackState> = voiceAudioManager.playbackState
     val lastAudioSourceIsNeural: StateFlow<Boolean?> = voiceAudioManager.lastAudioSourceIsNeural
+
+    // Mecanismo de Reconhecimento de Voz: "AUTO" (OpenRouter com fallback nativo) ou "NATIVE" (Nativo do Android direto, custo zero)
+    private val _speechRecognitionEngine = MutableStateFlow(
+        prefs.getString("speech_recognition_engine", "AUTO") ?: "AUTO"
+    )
+    val speechRecognitionEngine: StateFlow<String> = _speechRecognitionEngine.asStateFlow()
+
+    private val _isNativeListening = MutableStateFlow(false)
+    val isNativeListening: StateFlow<Boolean> = _isNativeListening.asStateFlow()
     
     val appVersion = "${BuildConfig.VERSION_NAME}-github.sync"
 
@@ -1569,7 +1580,93 @@ class MainViewModel(
         voiceAudioManager.stopPlayback()
     }
 
-    fun startVoiceCapture(target: VoiceCaptureTarget) {
+    fun setSpeechRecognitionEngine(engine: String) {
+        val safe = if (engine == "NATIVE") "NATIVE" else "AUTO"
+        _speechRecognitionEngine.value = safe
+        prefs.edit().putString("speech_recognition_engine", safe).apply()
+    }
+
+    fun startNativeVoiceRecognition(
+        target: VoiceCaptureTarget,
+        language: String = _selectedLanguage.value,
+        expectedText: String? = null
+    ) {
+        if (_isRecording.value || _isTranscribingAudio.value) return
+        stopAudioPlayback()
+        _voiceErrorMessage.value = null
+        _voiceFeedbackSuccess.value = null
+        _lastVoiceTarget.value = target
+        _activeRecordingTarget.value = target
+        _isRecording.value = true
+        _isNativeListening.value = true
+        _recordingSeconds.value = 0
+
+        val transcriptionLanguage = if (target == VoiceCaptureTarget.WRITING_ANSWER) "Português" else language
+
+        recordingTimerJob?.cancel()
+        recordingTimerJob = viewModelScope.launch {
+            while (_isRecording.value) {
+                delay(1000)
+                if (_isRecording.value) {
+                    _recordingSeconds.value += 1
+                }
+            }
+        }
+
+        nativeSpeechRecognizer.startListening(
+            language = transcriptionLanguage,
+            onReady = {
+                _isRecording.value = true
+                _isNativeListening.value = true
+            },
+            onPartialResult = { partial ->
+                if (target == VoiceCaptureTarget.WRITING_ANSWER || target == VoiceCaptureTarget.LISTENING_DICTATION) {
+                    _userAnswerText.value = partial
+                }
+            },
+            onSuccess = { spoken ->
+                recordingTimerJob?.cancel()
+                _isRecording.value = false
+                _isNativeListening.value = false
+                _activeRecordingTarget.value = null
+                _recordingSeconds.value = 0
+                _voiceErrorMessage.value = null
+
+                when (target) {
+                    VoiceCaptureTarget.WRITING_ANSWER,
+                    VoiceCaptureTarget.LISTENING_DICTATION -> {
+                        _userAnswerText.value = spoken
+                        _voiceFeedbackSuccess.value = target to "Ouvido (Voz Nativa): \"$spoken\""
+                    }
+                    VoiceCaptureTarget.CARD_PRONUNCIATION -> {
+                        val expected = expectedText.orEmpty()
+                        _cardPronunciationResult.value = buildPronunciationEvaluation(expected, spoken)
+                    }
+                    VoiceCaptureTarget.SEGMENT_PRONUNCIATION -> {
+                        val expected = expectedText.orEmpty()
+                        _segmentPronunciationResult.value = buildPronunciationEvaluation(expected, spoken)
+                    }
+                    VoiceCaptureTarget.VOICE_CONVERSATION -> {
+                        handleSpokenConversationTurn(spoken, language)
+                    }
+                }
+            },
+            onError = { errMsg ->
+                recordingTimerJob?.cancel()
+                _isRecording.value = false
+                _isNativeListening.value = false
+                _activeRecordingTarget.value = null
+                _recordingSeconds.value = 0
+                _voiceErrorMessage.value = errMsg
+            }
+        )
+    }
+
+    fun startVoiceCapture(
+        target: VoiceCaptureTarget,
+        expectedText: String? = null,
+        language: String = _selectedLanguage.value
+    ) {
         if (_isRecording.value || _isTranscribingAudio.value) return
         stopAudioPlayback()
         _voiceErrorMessage.value = null
@@ -1581,9 +1678,15 @@ class MainViewModel(
             _segmentPronunciationResult.value = null
         }
 
+        if (_speechRecognitionEngine.value == "NATIVE") {
+            startNativeVoiceRecognition(target, language, expectedText)
+            return
+        }
+
         val started = voiceAudioManager.startRecording()
         if (!started) {
-            _voiceErrorMessage.value = "Não foi possível iniciar o microfone. Verifique a permissão de gravação do app."
+            // Se gravação direta falhar, tenta reconhecimento nativo do Android
+            startNativeVoiceRecognition(target, language, expectedText)
             return
         }
 
@@ -1614,6 +1717,12 @@ class MainViewModel(
     ) {
         if (!_isRecording.value) return
         recordingTimerJob?.cancel()
+
+        if (_isNativeListening.value) {
+            nativeSpeechRecognizer.stopListening()
+            return
+        }
+
         val target = _activeRecordingTarget.value
         _lastVoiceTarget.value = target
         _isRecording.value = false
@@ -1661,10 +1770,16 @@ class MainViewModel(
                         null -> {}
                     }
                 }.onFailure { err ->
-                    _voiceErrorMessage.value = friendlyAiErrorMessage(
-                        err,
-                        fallback = "Não foi possível transcrever o áudio. Verifique sua conexão e tente novamente."
-                    )
+                    val errMsg = err.message.orEmpty()
+                    if (errMsg.contains("402") || errMsg.contains("401") || errMsg.contains("403") || errMsg.contains("429") || errMsg.contains("404")) {
+                        setSpeechRecognitionEngine("NATIVE")
+                        _voiceErrorMessage.value = "OpenRouter indisponível (HTTP 402 / sem créditos). O app ativou automaticamente o Reconhecimento Nativo do Android (100% gratuito). Toque no microfone para falar agora!"
+                    } else {
+                        _voiceErrorMessage.value = friendlyAiErrorMessage(
+                            err,
+                            fallback = "Não foi possível transcrever o áudio. Verifique sua conexão e tente novamente."
+                        )
+                    }
                 }
             } finally {
                 _isTranscribingAudio.value = false
@@ -1685,9 +1800,11 @@ class MainViewModel(
     fun cancelVoiceCapture() {
         recordingTimerJob?.cancel()
         _isRecording.value = false
+        _isNativeListening.value = false
         _activeRecordingTarget.value = null
         _recordingSeconds.value = 0
         voiceAudioManager.cancelRecording()
+        nativeSpeechRecognizer.cancelListening()
     }
 
     fun clearVoiceError() {
@@ -2120,17 +2237,22 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val allCards = repository.getAllWordCardsSync()
-                val cardsToExport = allCards.filter {
-                    it.isUserAdded || it.repetitions > 0 || it.exampleSentence.isNotBlank()
-                }.ifEmpty { allCards }
-
-                val json = WordBackupHelper.serializeFullBackupToJson(cardsToExport)
+                val allLogs = repository.getAllReviewLogsSync()
+                val streak = streakStats.value.currentStreakDays
+                val json = WordBackupHelper.serializeFullBackupToJson(
+                    cards = allCards,
+                    logs = allLogs,
+                    streakDays = streak,
+                    userName = _userName.value,
+                    dailyGoalTarget = _dailyGoalTarget.value,
+                    soundEffectsEnabled = _soundEffectsEnabled.value
+                )
                 val outStream = getApplication<Application>().contentResolver.openOutputStream(uri)
                     ?: throw IllegalStateException("Não foi possível abrir o destino selecionado.")
                 outStream.use { stream ->
                     stream.write(json.toByteArray(Charsets.UTF_8))
                 }
-                _backupStatusMessage.value = "Backup exportado com sucesso (${cardsToExport.size} palavras salvas)."
+                _backupStatusMessage.value = "Backup completo exportado com sucesso (${allCards.size} palavras e ${allLogs.size} revisões salvas)."
             } catch (e: Exception) {
                 _backupStatusMessage.value = "Erro ao exportar backup: ${e.message ?: "falha na gravação"}"
             }
@@ -2143,8 +2265,8 @@ class MainViewModel(
                 val inStream = getApplication<Application>().contentResolver.openInputStream(uri)
                     ?: throw IllegalStateException("Não foi possível ler o arquivo selecionado.")
                 val json = inStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val importedCards = WordBackupHelper.parseBackupFromJson(json)
-                if (importedCards.isEmpty()) {
+                val backupData = WordBackupHelper.parseFullBackupFromJson(json)
+                if (backupData == null || backupData.words.isEmpty()) {
                     _backupStatusMessage.value = "O arquivo selecionado não contém palavras válidas para importar."
                     return@launch
                 }
@@ -2157,7 +2279,7 @@ class MainViewModel(
                 val newToInsert = mutableListOf<WordCard>()
                 var updatedCount = 0
 
-                importedCards.forEach { card ->
+                backupData.words.forEach { card ->
                     val key = "${card.word.lowercase().trim()}||${card.origin.lowercase().trim()}"
                     val current = existingMap[key]
                     if (current == null) {
@@ -2182,10 +2304,32 @@ class MainViewModel(
                 if (newToInsert.isNotEmpty()) {
                     repository.insertWordCards(newToInsert)
                 }
+                if (backupData.reviewLogs.isNotEmpty()) {
+                    repository.insertReviewLogs(backupData.reviewLogs)
+                }
                 triggerLocalBackup()
-                _backupStatusMessage.value = "Importação concluída: ${newToInsert.size} novas e $updatedCount atualizadas."
+                _backupStatusMessage.value = "Importação concluída: ${newToInsert.size} novas, $updatedCount atualizadas e ${backupData.reviewLogs.size} logs restaurados."
             } catch (e: Exception) {
                 _backupStatusMessage.value = "Arquivo de backup inválido ou ilegível."
+            }
+        }
+    }
+
+    fun restoreUserWordsBackup() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val backupData = WordBackupHelper.restoreAutoBackup(getApplication())
+                if (backupData == null || backupData.words.isEmpty()) {
+                    _backupStatusMessage.value = "Nenhum backup automático local encontrado para restaurar."
+                    return@launch
+                }
+                repository.insertWordCards(backupData.words)
+                if (backupData.reviewLogs.isNotEmpty()) {
+                    repository.insertReviewLogs(backupData.reviewLogs)
+                }
+                _backupStatusMessage.value = "Backup local restaurado com sucesso (${backupData.words.size} palavras e ${backupData.reviewLogs.size} revisões)."
+            } catch (e: Exception) {
+                _backupStatusMessage.value = "Erro ao restaurar backup local: ${e.message}"
             }
         }
     }
@@ -2335,8 +2479,17 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val currentCards = repository.getAllWordCardsSync()
-                val userAddedWords = currentCards.filter { it.isUserAdded }
-                WordBackupHelper.saveBackup(userAddedWords)
+                val currentLogs = repository.getAllReviewLogsSync()
+                val streak = streakStats.value.currentStreakDays
+                WordBackupHelper.saveAutoBackup(
+                    context = getApplication(),
+                    allCards = currentCards,
+                    allLogs = currentLogs,
+                    streakDays = streak,
+                    userName = _userName.value,
+                    dailyGoalTarget = _dailyGoalTarget.value,
+                    soundEffectsEnabled = _soundEffectsEnabled.value
+                )
             } catch (e: Exception) {
                 android.util.Log.e("MainViewModel", "Erro ao realizar backup de palavras: ${e.message}")
             }
@@ -2346,19 +2499,28 @@ class MainViewModel(
     fun autoRestoreUserWordsBackup() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val backupWords = WordBackupHelper.restoreBackup()
-                if (backupWords.isNotEmpty()) {
-                    val currentCards = repository.getAllWordCardsSync()
-                    val existingWordKeys = currentCards.map { "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}" }.toSet()
-                    
-                    val toAdd = backupWords.filter { 
-                        val key = "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}"
-                        !existingWordKeys.contains(key)
-                    }
-                    
-                    if (toAdd.isNotEmpty()) {
-                        repository.insertWordCards(toAdd)
-                        android.util.Log.d("MainViewModel", "${toAdd.size} palavras do usuário auto-restauradas do arquivo de backup.")
+                val currentCards = repository.getAllWordCardsSync()
+                val currentLearned = currentCards.count { it.repetitions > 0 }
+                val currentLogs = repository.getAllReviewLogsSync()
+
+                val backupData = WordBackupHelper.restoreAutoBackup(getApplication())
+                if (backupData != null && backupData.words.isNotEmpty()) {
+                    if (currentLearned == 0 && currentLogs.isEmpty()) {
+                        repository.insertWordCards(backupData.words)
+                        if (backupData.reviewLogs.isNotEmpty()) {
+                            repository.insertReviewLogs(backupData.reviewLogs)
+                        }
+                        _backupStatusMessage.value = "Progresso anterior recuperado automaticamente (${backupData.words.size} palavras e ${backupData.reviewLogs.size} revisões salvas)."
+                        android.util.Log.d("MainViewModel", "Auto-backup restaurado: ${backupData.words.size} palavras e ${backupData.reviewLogs.size} revisões.")
+                    } else {
+                        val existingKeys = currentCards.map { "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}" }.toSet()
+                        val toAdd = backupData.words.filter {
+                            val key = "${it.word.lowercase().trim()}||${it.origin.lowercase().trim()}"
+                            !existingKeys.contains(key)
+                        }
+                        if (toAdd.isNotEmpty()) {
+                            repository.insertWordCards(toAdd)
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -2371,6 +2533,7 @@ class MainViewModel(
         recordingTimerJob?.cancel()
         dialogueSequenceJob?.cancel()
         voiceAudioManager.release()
+        nativeSpeechRecognizer.cancelListening()
         soundEffectsManager.release()
         super.onCleared()
     }

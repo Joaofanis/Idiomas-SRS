@@ -45,23 +45,64 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private fun ensureTablesAndColumns(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS word_cards (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    word TEXT NOT NULL,
+                    translation TEXT NOT NULL,
+                    pronunciation TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    origin TEXT NOT NULL,
+                    culturalContext TEXT NOT NULL,
+                    isUserAdded INTEGER NOT NULL DEFAULT 0,
+                    difficulty INTEGER NOT NULL DEFAULT 1,
+                    easinessFactor REAL NOT NULL DEFAULT 2.5,
+                    intervalDays INTEGER NOT NULL DEFAULT 0,
+                    repetitions INTEGER NOT NULL DEFAULT 0,
+                    nextReviewTimestamp INTEGER NOT NULL DEFAULT 0,
+                    exampleSentence TEXT NOT NULL DEFAULT '',
+                    exampleTranslation TEXT NOT NULL DEFAULT ''
+                )
+                """.trimIndent()
+            )
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS review_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    wordCardId INTEGER NOT NULL,
+                    word TEXT NOT NULL,
+                    translation TEXT NOT NULL,
+                    timestamp INTEGER NOT NULL,
+                    isCorrect INTEGER NOT NULL,
+                    ratingValue INTEGER NOT NULL,
+                    responseTyped TEXT,
+                    reviewType TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+            safeAddColumn(db, "word_cards", "exampleSentence", "TEXT NOT NULL DEFAULT ''")
+            safeAddColumn(db, "word_cards", "exampleTranslation", "TEXT NOT NULL DEFAULT ''")
+            safeAddColumn(db, "word_cards", "difficulty", "INTEGER NOT NULL DEFAULT 1")
+            safeAddColumn(db, "word_cards", "isUserAdded", "INTEGER NOT NULL DEFAULT 0")
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                // Migração não destrutiva da v1 para v2
+                ensureTablesAndColumns(db)
             }
         }
 
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                safeAddColumn(db, "word_cards", "exampleSentence", "TEXT NOT NULL DEFAULT ''")
-                safeAddColumn(db, "word_cards", "exampleTranslation", "TEXT NOT NULL DEFAULT ''")
+                ensureTablesAndColumns(db)
             }
         }
 
         val MIGRATION_1_3 = object : Migration(1, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                safeAddColumn(db, "word_cards", "exampleSentence", "TEXT NOT NULL DEFAULT ''")
-                safeAddColumn(db, "word_cards", "exampleTranslation", "TEXT NOT NULL DEFAULT ''")
+                ensureTablesAndColumns(db)
             }
         }
 
