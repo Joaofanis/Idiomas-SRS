@@ -22,7 +22,7 @@ interface OpenRouterApiService {
         @Header("HTTP-Referer") referer: String = "https://ai.studio/build",
         @Header("X-Title") title: String = "Idiomas AI SRS",
         @Body request: OpenRouterRequest
-    ): OpenRouterResponse
+    ): Response<OpenRouterResponse>
 
     // OpenRouter Text-to-Speech (fish-audio/s3-pro:free)
     @POST
@@ -51,7 +51,7 @@ interface OpenRouterApiService {
         @retrofit2.http.Part file: MultipartBody.Part,
         @retrofit2.http.Part("model") model: RequestBody,
         @retrofit2.http.Part("language") language: RequestBody? = null
-    ): OpenRouterTranscriptionResponse
+    ): Response<OpenRouterTranscriptionResponse>
 
     // Fallback multimodal via chat/completions com input_audio base64
     @POST
@@ -61,7 +61,7 @@ interface OpenRouterApiService {
         @Header("HTTP-Referer") referer: String = "https://ai.studio/build",
         @Header("X-Title") title: String = "Idiomas AI SRS",
         @Body request: OpenRouterMultimodalRequest
-    ): OpenRouterResponse
+    ): Response<OpenRouterResponse>
 }
 
 // Alias de retrocompatibilidade para componentes existentes
@@ -76,7 +76,7 @@ object RetrofitClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 

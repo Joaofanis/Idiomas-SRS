@@ -78,17 +78,18 @@ object GitHubSyncManager {
     fun parseGitHubSource(rawInput: String, branchInput: String = "main"): GitHubSourceConfig? {
         val trimmed = rawInput.trim().removeSuffix("/")
         if (trimmed.isBlank()) return null
-        val cleanBranch = branchInput.trim().ifBlank { "main" }
+        val cleanBranch = branchInput.trim().replace(Regex("\\s+"), "").ifBlank { "main" }
 
         // Direct JSON URL (raw.githubusercontent.com or any direct .json link)
         if (trimmed.startsWith("http", ignoreCase = true) && trimmed.endsWith(".json", ignoreCase = true)) {
-            val normalizedDirect = if (trimmed.contains("github.com/") && trimmed.contains("/blob/")) {
-                trimmed
+            val normalizedUrl = trimmed.replace(" ", "")
+            val normalizedDirect = if (normalizedUrl.contains("github.com/") && normalizedUrl.contains("/blob/")) {
+                normalizedUrl
                     .replace("https://github.com/", "https://raw.githubusercontent.com/")
                     .replace("http://github.com/", "https://raw.githubusercontent.com/")
                     .replace("/blob/", "/")
             } else {
-                trimmed
+                normalizedUrl
             }
             return GitHubSourceConfig(
                 branch = cleanBranch,
@@ -96,31 +97,38 @@ object GitHubSyncManager {
             )
         }
 
-        // Full GitHub repository URL: https://github.com/owner/repo(/tree/branch)?
-        if (trimmed.startsWith("http", ignoreCase = true)) {
-            val withoutProtocol = trimmed
-                .removePrefix("https://")
-                .removePrefix("http://")
-                .removePrefix("www.")
-            if (withoutProtocol.startsWith("github.com/", ignoreCase = true)) {
-                val parts = withoutProtocol
-                    .removePrefix("github.com/")
-                    .removePrefix("github.com/")
-                    .split("/")
-                    .filter { it.isNotBlank() }
-                if (parts.size >= 2) {
-                    val owner = parts[0]
-                    val repo = parts[1].removeSuffix(".git")
-                    val extractedBranch = if (parts.size >= 4 && parts[2] == "tree") parts[3] else cleanBranch
+        // Full or schemeless GitHub repository URL: (https://)?(www.)?github.com/owner/repo(/tree/branch)?
+        val withoutProtocol = trimmed
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+        if (withoutProtocol.startsWith("github.com/", ignoreCase = true)) {
+            val parts = withoutProtocol
+                .substringAfter("/")
+                .split("/")
+                .map { it.trim().replace(Regex("\\s+"), "") }
+                .filter { it.isNotBlank() }
+            if (parts.size >= 2) {
+                val owner = parts[0]
+                val repo = parts[1].removeSuffix(".git")
+                val extractedBranch = if (parts.size >= 4 && parts[2] == "tree") parts[3] else cleanBranch
+                if (owner.isNotBlank() && repo.isNotBlank()) {
                     return GitHubSourceConfig(owner = owner, repo = repo, branch = extractedBranch)
                 }
             }
             return null
         }
 
-        // Shorthand: owner/repo
+        if (trimmed.startsWith("http", ignoreCase = true)) {
+            return null
+        }
+
+        // Shorthand: owner/repo (tolerando espaços acidentais como "Joaofanis/ Idiomas-SRS")
         val cleanSlug = trimmed.removeSuffix(".git")
-        val parts = cleanSlug.split("/").filter { it.isNotBlank() }
+        val parts = cleanSlug
+            .split("/")
+            .map { it.trim().replace(Regex("\\s+"), "") }
+            .filter { it.isNotBlank() }
         if (parts.size == 2) {
             return GitHubSourceConfig(owner = parts[0], repo = parts[1], branch = cleanBranch)
         }
@@ -293,7 +301,13 @@ object GitHubSyncManager {
         }
 
         val manifest = manifestResult.getOrNull()?.let { parseManifest(it) }
-        val vocabPath = manifest?.vocabularyPath?.ifBlank { DEFAULT_VOCAB_PATH } ?: DEFAULT_VOCAB_PATH
+        val vocabPath = manifest?.vocabularyPath
+            ?.split("/")
+            ?.map { it.trim() }
+            ?.filter { it.isNotBlank() }
+            ?.joinToString("/")
+            ?.ifBlank { DEFAULT_VOCAB_PATH }
+            ?: DEFAULT_VOCAB_PATH
 
         var vocabResult = fetchRepoFile(config.owner, config.repo, effectiveBranch, vocabPath)
         if (vocabResult.isFailure && effectiveBranch == "main" && manifest == null) {

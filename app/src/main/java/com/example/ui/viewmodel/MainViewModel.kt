@@ -880,7 +880,7 @@ class MainViewModel(
     }
 
     fun saveOpenRouterApiKey(key: String) {
-        val clean = key.trim()
+        val clean = com.example.data.security.SecureKeyStoreManager.sanitizeApiKey(key)
         com.example.data.security.SecureKeyStoreManager.saveOpenRouterApiKey(getApplication(), clean)
         GeminiManager.setRuntimeOpenRouterKey(clean)
         _savedOpenRouterKey.value = clean
@@ -1276,14 +1276,10 @@ class MainViewModel(
                         _aiGenerationMessage.value = "Geramos ${list.size} cartões! Revise e salve abaixo."
                     }
                 }.onFailure { err ->
-                    val errorMsg = when {
-                        err.message?.contains("API_KEY_NOT_CONFIGURED") == true ->
-                            "Configure sua chave gratuita do OpenRouter (toque no botão abaixo ou em Configurações) para traduzir e gerar cartões."
-                        err.message?.contains("Timeout") == true ->
-                            "A IA demorou muito para responder. Tente novamente em instantes."
-                        else -> "Não foi possível gerar os cartões agora: ${err.localizedMessage ?: "Verifique sua conexão"}."
-                    }
-                    _aiGenerationMessage.value = errorMsg
+                    _aiGenerationMessage.value = friendlyAiErrorMessage(
+                        err,
+                        fallback = "Não foi possível gerar os cartões agora. Verifique sua conexão ou chave OpenRouter."
+                    )
                     android.util.Log.e("MainViewModel", "Erro geração IA", err)
                 }
             } catch (e: Exception) {
@@ -1610,7 +1606,10 @@ class MainViewModel(
                     voiceRole = "voice_b"
                 )
             }.onFailure { err ->
-                _voiceErrorMessage.value = "Erro ao responder conversa: ${err.localizedMessage ?: "Tente novamente."}"
+                _voiceErrorMessage.value = friendlyAiErrorMessage(
+                    err,
+                    fallback = "Não foi possível responder a conversa agora. Tente novamente."
+                )
             }
         }
     }
@@ -1821,16 +1820,27 @@ class MainViewModel(
 
     private fun friendlyAiErrorMessage(err: Throwable, fallback: String): String {
         val msg = err.message.orEmpty()
+        val lower = msg.lowercase()
         return when {
             msg.contains("API_KEY_NOT_CONFIGURED") || msg.contains("OPENROUTER_API_KEY_NOT_CONFIGURED") ->
                 "Chave gratuita do OpenRouter não configurada neste app. Toque em 'Configurar Chave IA' ou acesse Progresso > Configurações."
-            msg.contains("401") ->
-                "Chave OpenRouter inválida ou expirada. Verifique a chave nas Configurações."
-            msg.contains("429") ->
-                "Limite momentâneo do modelo gratuito atingido. Aguarde alguns instantes e tente novamente."
-            msg.contains("Timeout", ignoreCase = true) ->
-                "A IA demorou para responder. Tente novamente em instantes."
-            else -> fallback
+            msg.contains("401") || lower.contains("user not found") || lower.contains("invalid auth") ->
+                "Chave OpenRouter inválida, expirada ou incorreta (HTTP 401). Verifique a chave em Progresso > Configurações."
+            msg.contains("402") ->
+                "OpenRouter recusou a chamada por restrição de créditos/conta (HTTP 402). Verifique sua conta no OpenRouter."
+            lower.contains("data policy") || lower.contains("free model publication") || lower.contains("privacy") || msg.contains("403") ->
+                "Ative a permissão de modelos gratuitos em openrouter.ai/settings/privacy ('Enable free endpoints') para usar sua chave :free. (${msg.take(120)})"
+            msg.contains("429") || lower.contains("rate limit") ->
+                "Limite momentâneo do modelo gratuito atingido (HTTP 429). Aguarde alguns instantes e tente novamente."
+            msg.contains("404") ->
+                "Modelo gratuito indisponível no OpenRouter neste momento (HTTP 404). Detalhe: ${msg.take(140)}"
+            err is java.net.SocketTimeoutException || lower.contains("timeout") ->
+                "A IA demorou muito para responder (tempo limite). Tente novamente em instantes."
+            err is java.net.UnknownHostException || err is java.net.ConnectException ->
+                "Sem conexão com a internet ou falha ao conectar ao OpenRouter. Verifique sua rede."
+            msg.contains("OpenRouter HTTP", ignoreCase = true) ->
+                "Erro no OpenRouter: ${msg.take(160)}"
+            else -> if (msg.isNotBlank()) "$fallback (${msg.take(100)})" else fallback
         }
     }
 
@@ -1996,8 +2006,9 @@ class MainViewModel(
     }
 
     fun saveGitHubConfig(repoSource: String, branch: String) {
-        val cleanSource = repoSource.trim()
-        val cleanBranch = branch.trim().ifBlank { "main" }
+        val parsed = GitHubSyncManager.parseGitHubSource(repoSource, branch)
+        val cleanSource = parsed?.slug ?: repoSource.trim()
+        val cleanBranch = (parsed?.branch ?: branch).trim().replace(Regex("\\s+"), "").ifBlank { "main" }
         _githubRepoSource.value = cleanSource
         _githubBranch.value = cleanBranch
         prefs.edit()

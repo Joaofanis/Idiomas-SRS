@@ -3,15 +3,21 @@ package com.example.data.api
 import android.util.Base64
 import android.util.Log
 import com.example.BuildConfig
-import com.squareup.moshi.Moshi
+import com.example.data.security.SecureKeyStoreManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
+import java.net.SocketTimeoutException
+
+class OpenRouterHttpException(
+    val httpCode: Int,
+    val detail: String
+) : Exception("OpenRouter HTTP $httpCode: $detail")
 
 object GeminiManager {
     private const val TAG = "GeminiManager"
@@ -20,7 +26,7 @@ object GeminiManager {
     private var runtimeOpenRouterKey: String = ""
 
     fun setRuntimeOpenRouterKey(key: String) {
-        runtimeOpenRouterKey = key.trim()
+        runtimeOpenRouterKey = SecureKeyStoreManager.sanitizeApiKey(key)
     }
 
     // Verifica se a chave válida de OpenRouter está configurada
@@ -29,15 +35,31 @@ object GeminiManager {
     fun hasOpenRouterKey(): Boolean = getOpenRouterApiKey().isNotEmpty()
 
     private fun getOpenRouterApiKey(): String {
-        val rt = runtimeOpenRouterKey.trim()
+        val rt = SecureKeyStoreManager.sanitizeApiKey(runtimeOpenRouterKey)
         if (rt.isNotEmpty() && rt != "MY_OPENROUTER_API_KEY" && !rt.contains("PLACEHOLDER")) {
             return rt
         }
-        val orKey = BuildConfig.OPENROUTER_API_KEY
+        val orKey = SecureKeyStoreManager.sanitizeApiKey(BuildConfig.OPENROUTER_API_KEY)
         if (orKey.isNotEmpty() && orKey != "MY_OPENROUTER_API_KEY" && !orKey.contains("PLACEHOLDER")) {
             return orKey
         }
         return ""
+    }
+
+    internal fun parseOpenRouterErrorBody(errorJson: String?): String {
+        val raw = errorJson?.trim().orEmpty()
+        if (raw.isEmpty()) return ""
+        val parsed = runCatching {
+            RetrofitClient.manualMoshi.adapter(OpenRouterErrorEnvelope::class.java).fromJson(raw)
+        }.getOrNull()
+        val msg = parsed?.error?.message?.trim()
+        return if (!msg.isNullOrEmpty()) msg else raw.take(260)
+    }
+
+    internal fun stripThinkingTags(raw: String): String {
+        return raw
+            .replace(Regex("<think>[\\s\\S]*?</think>", RegexOption.IGNORE_CASE), "")
+            .trim()
     }
 
     /**
@@ -51,10 +73,38 @@ object GeminiManager {
         return callOpenRouter(systemInstruction, userPrompt, useJson)
     }
 
+    private suspend fun executeOpenRouterRequest(
+        modelName: String,
+        formattedKey: String,
+        systemInstruction: String,
+        userPrompt: String,
+        useJson: Boolean,
+        sendResponseFormat: Boolean
+    ): retrofit2.Response<OpenRouterResponse> {
+        val messages = buildList {
+            if (systemInstruction.isNotBlank()) {
+                add(OpenRouterMessage(role = "system", content = systemInstruction))
+            }
+            add(OpenRouterMessage(role = "user", content = userPrompt))
+        }
+        return RetrofitClient.service.generateOpenRouterContent(
+            url = "https://openrouter.ai/api/v1/chat/completions",
+            authorization = formattedKey,
+            referer = "https://ai.studio/build",
+            title = "Idiomas AI SRS",
+            request = OpenRouterRequest(
+                model = modelName,
+                messages = messages,
+                temperature = if (useJson) 0.1f else 0.5f,
+                responseFormat = if (useJson && sendResponseFormat) OpenRouterResponseFormat(type = "json_object") else null
+            )
+        )
+    }
+
     private suspend fun callOpenRouter(systemInstruction: String, userPrompt: String, useJson: Boolean = false): String {
         val key = getOpenRouterApiKey()
-        val formattedKey = if (key.startsWith("Bearer ", ignoreCase = true)) key else "Bearer $key"
-        
+        val formattedKey = "Bearer $key"
+
         // Modelos gratuitos de texto autorizados via OpenRouter (ordem estrita de prioridade do PRD)
         val freeModels = listOf(
             "xiaomi/mimo-v2-flash:free",
@@ -66,58 +116,75 @@ object GeminiManager {
         for (modelName in freeModels) {
             try {
                 Log.d(TAG, "Tentando OpenRouter: $modelName")
-                
-                // Timeout mais agressivo (20s) para pular modelos lentos
-                val result = kotlinx.coroutines.withTimeoutOrNull(20000) {
-                    try {
-                        val response = RetrofitClient.service.generateOpenRouterContent(
-                            url = "https://openrouter.ai/api/v1/chat/completions",
-                            authorization = formattedKey,
-                            referer = "https://ai.studio/build",
-                            title = "Idiomas AI SRS",
-                            request = OpenRouterRequest(
-                                model = modelName,
-                                messages = listOf(
-                                    OpenRouterMessage(role = "system", content = systemInstruction),
-                                    OpenRouterMessage(role = "user", content = userPrompt)
-                                ),
-                                temperature = if (useJson) 0.1f else 0.5f,
-                                responseFormat = if (useJson) OpenRouterResponseFormat(type = "json_object") else null
-                            )
+
+                // Timeout de 45s adequado também para modelos de raciocínio gratuitos
+                val content = kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                    var response = executeOpenRouterRequest(
+                        modelName = modelName,
+                        formattedKey = formattedKey,
+                        systemInstruction = systemInstruction,
+                        userPrompt = userPrompt,
+                        useJson = useJson,
+                        sendResponseFormat = useJson
+                    )
+
+                    // Alguns provedores :free rejeitam response_format=json_object com 400, 404 ou 422
+                    if (!response.isSuccessful && useJson && response.code() in setOf(400, 404, 422)) {
+                        val firstErrBody = response.errorBody()?.string()
+                        val firstErrDetail = parseOpenRouterErrorBody(firstErrBody)
+                        Log.w(TAG, "HTTP ${response.code()} com response_format no $modelName ($firstErrDetail); tentando sem response_format...")
+                        response = executeOpenRouterRequest(
+                            modelName = modelName,
+                            formattedKey = formattedKey,
+                            systemInstruction = systemInstruction,
+                            userPrompt = userPrompt,
+                            useJson = useJson,
+                            sendResponseFormat = false
                         )
-                        response.choices?.firstOrNull()?.message?.content
-                    } catch (e: Exception) {
-                        // Se o modelo negar o formato JSON explicitamente
-                        if (useJson && (e as? retrofit2.HttpException)?.code() == 400) {
-                            Log.d(TAG, "Erro 400 no $modelName, tentando sem modo JSON estruturado...")
-                            val retryResponse = RetrofitClient.service.generateOpenRouterContent(
-                                url = "https://openrouter.ai/api/v1/chat/completions",
-                                authorization = formattedKey,
-                                referer = "https://ai.studio/build",
-                                title = "Idiomas AI SRS",
-                                request = OpenRouterRequest(
-                                    model = modelName,
-                                    messages = listOf(
-                                        OpenRouterMessage(role = "system", content = systemInstruction),
-                                        OpenRouterMessage(role = "user", content = userPrompt)
-                                    ),
-                                    temperature = if (useJson) 0.1f else 0.5f,
-                                    responseFormat = null
-                                )
-                            )
-                            retryResponse.choices?.firstOrNull()?.message?.content
-                        } else {
-                            throw e
-                        }
                     }
+
+                    if (!response.isSuccessful) {
+                        val errDetail = parseOpenRouterErrorBody(response.errorBody()?.string())
+                            .ifBlank { response.message().ifBlank { "HTTP ${response.code()}" } }
+                        throw OpenRouterHttpException(response.code(), errDetail)
+                    }
+
+                    val body = response.body()
+                    if (body?.error != null) {
+                        throw OpenRouterHttpException(
+                            body.error.code ?: 500,
+                            body.error.message ?: "Erro interno do provedor OpenRouter"
+                        )
+                    }
+
+                    val msg = body?.choices?.firstOrNull()?.message
+                    val rawText = msg?.content?.takeIf { it.isNotBlank() }
+                        ?: msg?.reasoning?.takeIf { it.isNotBlank() }
+                        ?: msg?.reasoningContent?.takeIf { it.isNotBlank() }
+
+                    if (rawText.isNullOrBlank()) {
+                        throw IllegalStateException("Resposta vazia do modelo $modelName")
+                    }
+
+                    if (useJson) rawText else stripThinkingTags(rawText)
                 }
 
-                if (!result.isNullOrEmpty()) {
-                    Log.d(TAG, "Sucesso com o modelo: $modelName")
-                    return result
-                } else if (result == null) {
-                    Log.w(TAG, "Timeout (20s) atingido para o modelo $modelName")
+                if (content == null) {
+                    throw SocketTimeoutException("Timeout (45s) ao aguardar resposta do modelo $modelName")
                 }
+
+                if (content.isNotBlank()) {
+                    Log.d(TAG, "Sucesso com o modelo: $modelName")
+                    return content
+                }
+            } catch (e: OpenRouterHttpException) {
+                lastException = e
+                Log.w(TAG, "Falha HTTP ${e.httpCode} no modelo $modelName: ${e.detail}")
+                // Chave inválida/expirada ou política de dados não depende do modelo
+                if (e.httpCode == 401 || e.httpCode == 402) {
+                    throw e
+                }
+                delay(150)
             } catch (e: Exception) {
                 lastException = e
                 Log.w(TAG, "Falha no modelo $modelName: ${e.message}")
@@ -125,7 +192,7 @@ object GeminiManager {
             }
         }
 
-        throw lastException ?: Exception("Falha após tentar múltiplos modelos gratuitos")
+        throw lastException ?: Exception("Falha após tentar os modelos gratuitos autorizados")
     }
 
     /**
@@ -744,9 +811,17 @@ object GeminiManager {
                 model = modelBody,
                 language = langBody
             )
-            val text = response.text?.trim()
-            if (!text.isNullOrEmpty()) {
-                return@withContext Result.success(text)
+            if (response.isSuccessful) {
+                val text = response.body()?.text?.trim()
+                if (!text.isNullOrEmpty()) {
+                    return@withContext Result.success(text)
+                }
+            } else {
+                val errDetail = parseOpenRouterErrorBody(response.errorBody()?.string())
+                Log.w(TAG, "Endpoint /audio/transcriptions HTTP ${response.code()}: $errDetail")
+                if (response.code() == 401) {
+                    return@withContext Result.failure(OpenRouterHttpException(401, errDetail))
+                }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Endpoint /audio/transcriptions falhou (${e.message}), tentando /chat/completions com input_audio...")
@@ -782,7 +857,17 @@ object GeminiManager {
                 authorization = formattedKey,
                 request = multimodalReq
             )
-            val transcribed = resp.choices?.firstOrNull()?.message?.content?.trim()
+            if (!resp.isSuccessful) {
+                val errDetail = parseOpenRouterErrorBody(resp.errorBody()?.string())
+                return@withContext Result.failure(OpenRouterHttpException(resp.code(), errDetail))
+            }
+            val respBody = resp.body()
+            if (respBody?.error != null) {
+                return@withContext Result.failure(
+                    OpenRouterHttpException(respBody.error.code ?: 500, respBody.error.message ?: "Erro OpenRouter")
+                )
+            }
+            val transcribed = respBody?.choices?.firstOrNull()?.message?.content?.trim()
             if (!transcribed.isNullOrEmpty()) {
                 Result.success(transcribed)
             } else {
@@ -795,22 +880,23 @@ object GeminiManager {
     }
 
     /**
-     * Extrai e limpa o JSON do texto bruto da IA, lidando com markdown ou textos extras.
-     * Agora muito mais robusto contra ruídos de texto da IA.
+     * Extrai e limpa o JSON do texto bruto da IA, lidando com blocos <think>, markdown ou textos extras.
      */
-    private fun cleanMarkdownJson(rawText: String): String {
-        var clean = rawText.trim()
-        
+    internal fun cleanMarkdownJson(rawText: String): String {
+        var clean = stripThinkingTags(rawText)
+        // Se um bloco <think> não tiver sido fechado antes do JSON, tenta cortar após </think> ou último trecho antes de {
+        if (clean.startsWith("<think>", ignoreCase = true) && clean.contains("{")) {
+            clean = clean.substring(clean.indexOf('{'))
+        }
+
         // Remove blocos de código se existirem (```json ... ``` ou apenas ``` ... ```)
         if (clean.contains("```")) {
             val startIndex = if (clean.indexOf("```json", ignoreCase = true) != -1) {
                 clean.indexOf("```json", ignoreCase = true) + 7
-            } else if (clean.indexOf("```JSON", ignoreCase = true) != -1) {
-                clean.indexOf("```JSON", ignoreCase = true) + 7
             } else {
                 clean.indexOf("```") + 3
             }
-            
+
             val contentAfterStart = clean.substring(startIndex)
             clean = if (contentAfterStart.contains("```")) {
                 contentAfterStart.substringBefore("```")
@@ -819,14 +905,14 @@ object GeminiManager {
             }
         }
 
-        // Tenta encontrar o objeto JSON principal { ... } ou [ ... ]
+        // Tenta encontrar o objeto JSON principal { ... }
         val firstBrace = clean.indexOf('{')
         val lastBrace = clean.lastIndexOf('}')
-        
+
         if (firstBrace != -1 && lastBrace != -1 && lastBrace > firstBrace) {
             clean = clean.substring(firstBrace, lastBrace + 1)
         }
-        
+
         return clean.trim()
     }
 }

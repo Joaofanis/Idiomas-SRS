@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.api.GeminiManager
 import com.example.data.model.ReviewLog
 import com.example.data.model.WordCard
 import com.example.data.repository.GitHubSyncManager
@@ -270,5 +271,49 @@ class ExampleUnitTest {
             branch = "main"
         )
         assertEquals("https://github.com/joaofanis/Idiomas-SRS/raw/main/releases/Idiomas-SRS-v1.0.apk", apkUrl)
+    }
+
+    @Test
+    fun githubSync_sanitizesWhitespaceAndSchemelessUrls() {
+        val withSpaceAfterSlash = GitHubSyncManager.parseGitHubSource("Joaofanis/ Idiomas-SRS", "main")
+        assertNotNull(withSpaceAfterSlash)
+        assertEquals("Joaofanis", withSpaceAfterSlash!!.owner)
+        assertEquals("Idiomas-SRS", withSpaceAfterSlash.repo)
+
+        val withSpacesAround = GitHubSyncManager.parseGitHubSource("  Joaofanis / Idiomas-SRS  ", " main ")
+        assertNotNull(withSpacesAround)
+        assertEquals("Joaofanis", withSpacesAround!!.owner)
+        assertEquals("Idiomas-SRS", withSpacesAround.repo)
+        assertEquals("main", withSpacesAround.branch)
+
+        val schemelessUrl = GitHubSyncManager.parseGitHubSource("github.com/Joaofanis/Idiomas-SRS", "main")
+        assertNotNull(schemelessUrl)
+        assertEquals("Joaofanis", schemelessUrl!!.owner)
+        assertEquals("Idiomas-SRS", schemelessUrl.repo)
+    }
+
+    @Test
+    fun openRouter_keySanitizationErrorParsingAndThinkCleaning() {
+        val dirtyKey = "  \"Bearer sk-or-v1-\u200Babc123\ndef\"  "
+        assertEquals("sk-or-v1-abc123def", SecureKeyStoreManager.sanitizeApiKey(dirtyKey))
+
+        val errorJson = """{"error":{"message":"No endpoints found matching your data policy","code":404}}"""
+        assertEquals(
+            "No endpoints found matching your data policy",
+            GeminiManager.parseOpenRouterErrorBody(errorJson)
+        )
+
+        val rawModelOutput = """
+            <think>
+            Let me think {ignored braces inside thinking}.
+            </think>
+            ```json
+            {"sentence":"Hello world","translation":"Olá mundo"}
+            ```
+        """.trimIndent()
+        assertEquals(
+            """{"sentence":"Hello world","translation":"Olá mundo"}""",
+            GeminiManager.cleanMarkdownJson(rawModelOutput)
+        )
     }
 }

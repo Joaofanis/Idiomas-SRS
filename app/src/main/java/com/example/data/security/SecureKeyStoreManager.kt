@@ -30,8 +30,34 @@ object SecureKeyStoreManager : SecureKeyStorage {
     private const val LEGACY_PLAINTEXT_KEY = "user_openrouter_api_key"
     private const val VAULT_OPENROUTER_KEY = "openrouter_api_key_encrypted"
 
+    private const val SOFTWARE_PREFIX = "SW:"
+
     @Volatile
     private var isFallbackSoftware = false
+
+    fun sanitizeApiKey(raw: String): String {
+        var cleaned = raw
+            .replace("\u200B", "")
+            .replace("\u200C", "")
+            .replace("\u200D", "")
+            .replace("\uFEFF", "")
+            .replace("\u00A0", "")
+            .trim()
+        // Remove aspas acidentais ao redor da chave
+        while (cleaned.length >= 2 &&
+            ((cleaned.startsWith("\"") && cleaned.endsWith("\"")) ||
+                (cleaned.startsWith("'") && cleaned.endsWith("'")) ||
+                (cleaned.startsWith("`") && cleaned.endsWith("`")))
+        ) {
+            cleaned = cleaned.substring(1, cleaned.length - 1).trim()
+        }
+        if (cleaned.startsWith("Bearer ", ignoreCase = true)) {
+            cleaned = cleaned.substring(7).trim()
+        }
+        // Chaves OpenRouter não possuem espaços ou quebras de linha
+        cleaned = cleaned.replace(Regex("\\s+"), "")
+        return cleaned
+    }
 
     private fun getVaultPrefs(context: Context): SharedPreferences {
         return context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
@@ -53,27 +79,44 @@ object SecureKeyStoreManager : SecureKeyStorage {
         }
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    private fun createHardwareKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER).apply { load(null) }
+        if (!keyStore.containsAlias(KEY_ALIAS)) {
+            val keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE_PROVIDER)
+            val spec = KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+            keyGen.init(spec)
+            keyGen.generateKey()
+        }
+        return (keyStore.getEntry(KEY_ALIAS, null) as KeyStore.SecretKeyEntry).secretKey
+    }
+
+    private fun resetHardwareKey(): SecretKey? {
         return try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE_PROVIDER).apply { load(null) }
-            if (!keyStore.containsAlias(KEY_ALIAS)) {
-                val keyGen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE_PROVIDER)
-                val spec = KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-                )
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build()
-                keyGen.init(spec)
-                keyGen.generateKey()
+            if (keyStore.containsAlias(KEY_ALIAS)) {
+                keyStore.deleteEntry(KEY_ALIAS)
             }
-            (keyStore.getEntry(KEY_ALIAS, null) as KeyStore.SecretKeyEntry).secretKey
+            createHardwareKey()
+        } catch (e: Exception) {
+            logWarn("Não foi possível recriar chave no AndroidKeyStore (${e.message}).")
+            null
+        }
+    }
+
+    private fun getOrCreateKey(): Pair<SecretKey, Boolean> {
+        return try {
+            Pair(createHardwareKey(), false)
         } catch (e: Exception) {
             logWarn("AndroidKeyStore indisponível ou em ambiente de teste JVM (${e.message}). Usando cofre seguro local.")
             isFallbackSoftware = true
-            getSoftwareSecretKey()
+            Pair(getSoftwareSecretKey(), true)
         }
     }
 
@@ -100,9 +143,7 @@ object SecureKeyStoreManager : SecureKeyStorage {
         }
     }
 
-    fun encrypt(plainText: String): String {
-        if (plainText.isEmpty()) return ""
-        val secretKey = getOrCreateKey()
+    private fun encryptWithKey(plainText: String, secretKey: SecretKey): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey)
         val iv = cipher.iv
@@ -116,23 +157,55 @@ object SecureKeyStoreManager : SecureKeyStorage {
         return encodeBase64(byteBuffer.array())
     }
 
+    private fun decryptWithKey(encodedPayload: String, secretKey: SecretKey): String {
+        val fullBytes = decodeBase64(encodedPayload)
+        val byteBuffer = ByteBuffer.wrap(fullBytes)
+        val ivLength = byteBuffer.get().toInt()
+        val iv = ByteArray(ivLength)
+        byteBuffer.get(iv)
+        val cipherText = ByteArray(byteBuffer.remaining())
+        byteBuffer.get(cipherText)
+
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        val spec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
+        val plainBytes = cipher.doFinal(cipherText)
+        return String(plainBytes, Charsets.UTF_8)
+    }
+
+    fun encrypt(plainText: String): String {
+        if (plainText.isEmpty()) return ""
+        val (secretKey, usedSoftware) = getOrCreateKey()
+        if (usedSoftware) {
+            return SOFTWARE_PREFIX + encryptWithKey(plainText, secretKey)
+        }
+        return try {
+            encryptWithKey(plainText, secretKey)
+        } catch (e: Exception) {
+            logWarn("Chave AndroidKeyStore falhou ao cifrar (${e.message}); recriando alias...", e)
+            val regenerated = resetHardwareKey()
+            if (regenerated != null) {
+                try {
+                    return encryptWithKey(plainText, regenerated)
+                } catch (e2: Exception) {
+                    logWarn("Hardware KeyStore permaneceu indisponível (${e2.message}); usando cofre local AES-256.", e2)
+                }
+            }
+            isFallbackSoftware = true
+            SOFTWARE_PREFIX + encryptWithKey(plainText, getSoftwareSecretKey())
+        }
+    }
+
     fun decrypt(encodedData: String): String? {
         if (encodedData.isBlank()) return null
         return try {
-            val fullBytes = decodeBase64(encodedData)
-            val byteBuffer = ByteBuffer.wrap(fullBytes)
-            val ivLength = byteBuffer.get().toInt()
-            val iv = ByteArray(ivLength)
-            byteBuffer.get(iv)
-            val cipherText = ByteArray(byteBuffer.remaining())
-            byteBuffer.get(cipherText)
-
-            val secretKey = getOrCreateKey()
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            val spec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
-            val plainBytes = cipher.doFinal(cipherText)
-            String(plainBytes, Charsets.UTF_8)
+            if (encodedData.startsWith(SOFTWARE_PREFIX)) {
+                val payload = encodedData.removePrefix(SOFTWARE_PREFIX)
+                decryptWithKey(payload, getSoftwareSecretKey())
+            } else {
+                val (secretKey, _) = getOrCreateKey()
+                decryptWithKey(encodedData, secretKey)
+            }
         } catch (e: Exception) {
             logError("Falha ao decodificar segredo do cofre", e)
             null
@@ -140,7 +213,7 @@ object SecureKeyStoreManager : SecureKeyStorage {
     }
 
     fun saveOpenRouterApiKey(context: Context, apiKey: String): Boolean {
-        val clean = apiKey.trim()
+        val clean = sanitizeApiKey(apiKey)
         val prefs = getVaultPrefs(context)
         if (clean.isEmpty()) {
             prefs.edit().remove(VAULT_OPENROUTER_KEY).apply()
@@ -163,7 +236,7 @@ object SecureKeyStoreManager : SecureKeyStorage {
         val vaultPrefs = getVaultPrefs(context)
         val encrypted = vaultPrefs.getString(VAULT_OPENROUTER_KEY, null)
         if (!encrypted.isNullOrBlank()) {
-            val decrypted = decrypt(encrypted)
+            val decrypted = decrypt(encrypted)?.let { sanitizeApiKey(it) }
             if (!decrypted.isNullOrBlank()) {
                 return decrypted
             }
@@ -171,7 +244,7 @@ object SecureKeyStoreManager : SecureKeyStorage {
 
         // Migração automática transparente: verifica se existia chave em SharedPreferences legado
         val legacyPrefs = context.getSharedPreferences("yvyra_prefs", Context.MODE_PRIVATE)
-        val legacyKey = legacyPrefs.getString(LEGACY_PLAINTEXT_KEY, null)?.trim()
+        val legacyKey = legacyPrefs.getString(LEGACY_PLAINTEXT_KEY, null)?.let { sanitizeApiKey(it) }
         if (!legacyKey.isNullOrBlank()) {
             saveOpenRouterApiKey(context, legacyKey)
             legacyPrefs.edit().remove(LEGACY_PLAINTEXT_KEY).apply()

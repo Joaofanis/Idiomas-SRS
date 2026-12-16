@@ -48,8 +48,10 @@ data class OpenRouterRequest(
 
 @JsonClass(generateAdapter = true)
 data class OpenRouterMessage(
-    val role: String,
-    val content: String
+    val role: String? = null,
+    val content: String? = null,
+    val reasoning: String? = null,
+    @Json(name = "reasoning_content") val reasoningContent: String? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -104,13 +106,25 @@ data class OpenRouterResponseFormat(
 )
 
 @JsonClass(generateAdapter = true)
+data class OpenRouterApiError(
+    val message: String? = null,
+    val code: Int? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class OpenRouterErrorEnvelope(
+    val error: OpenRouterApiError? = null
+)
+
+@JsonClass(generateAdapter = true)
 data class OpenRouterResponse(
-    val choices: List<OpenRouterChoice>?
+    val choices: List<OpenRouterChoice>? = null,
+    val error: OpenRouterApiError? = null
 )
 
 @JsonClass(generateAdapter = true)
 data class OpenRouterChoice(
-    val message: OpenRouterMessage?
+    val message: OpenRouterMessage? = null
 )
 
 /**
