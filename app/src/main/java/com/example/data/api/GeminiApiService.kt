@@ -14,6 +14,14 @@ import java.util.concurrent.TimeUnit
 
 interface OpenRouterApiService {
 
+    // Valida a chave OpenRouter antes de salvar ou via botão "Testar chave"
+    @GET("https://openrouter.ai/api/v1/key")
+    suspend fun validateOpenRouterKey(
+        @Header("Authorization") authorization: String,
+        @Header("HTTP-Referer") referer: String = "https://ai.studio/build",
+        @Header("X-Title") title: String = "Idiomas AI SRS"
+    ): Response<ResponseBody>
+
     // Chamada para OpenRouter utilizando endpoints e modelos gratuitos em conformidade com as regras de custo zero
     @POST
     suspend fun generateOpenRouterContent(

@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -249,12 +251,19 @@ fun SettingsTab(viewModel: MainViewModel) {
         }
 
         item(key = "openrouter_key_config") {
-            val hasOpenRouterKey by viewModel.hasOpenRouterKey.collectAsStateWithLifecycle()
+            val hasUserOpenRouterKey by viewModel.hasUserOpenRouterKey.collectAsStateWithLifecycle()
+            val hasBuildConfigOpenRouterKey by viewModel.hasBuildConfigOpenRouterKey.collectAsStateWithLifecycle()
+            val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
+            val isTestingApiKey by viewModel.isTestingApiKey.collectAsStateWithLifecycle()
+            val apiKeyTestResultMessage by viewModel.apiKeyTestResultMessage.collectAsStateWithLifecycle()
+            val apiKeyTestIsSuccess by viewModel.apiKeyTestIsSuccess.collectAsStateWithLifecycle()
+            val hasAnyKey = hasUserOpenRouterKey || hasBuildConfigOpenRouterKey
+
             Card(
                 modifier = Modifier.fillMaxWidth().testTag("settings_openrouter_card"),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (hasOpenRouterKey) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                    containerColor = if (hasAnyKey) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                                      else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
                 )
             ) {
@@ -278,13 +287,26 @@ fun SettingsTab(viewModel: MainViewModel) {
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                text = if (hasOpenRouterKey) "Status: Configurada (modelos :free ativos)"
-                                       else "Status: Não configurada neste aparelho",
+                                text = when {
+                                    hasUserOpenRouterKey ->
+                                        "Chave pessoal salva: ${com.example.data.security.SecureKeyStoreManager.maskApiKey(savedOpenRouterKey)}"
+                                    hasBuildConfigOpenRouterKey ->
+                                        "Status: Usando apenas chave embutida na compilação (nenhuma chave pessoal salva)"
+                                    else ->
+                                        "Status: Não configurada neste aparelho"
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (hasOpenRouterKey) MaterialTheme.colorScheme.primary
+                                color = if (hasAnyKey) MaterialTheme.colorScheme.primary
                                         else MaterialTheme.colorScheme.tertiary
                             )
+                            if (hasUserOpenRouterKey && hasBuildConfigOpenRouterKey) {
+                                Text(
+                                    text = "Chave embutida na compilação também disponível como reserva.",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                     Text(
@@ -292,15 +314,75 @@ fun SettingsTab(viewModel: MainViewModel) {
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(
-                        onClick = { viewModel.openApiKeyDialog() },
-                        modifier = Modifier.fillMaxWidth().testTag("open_api_key_dialog_btn"),
-                        shape = RoundedCornerShape(12.dp)
+
+                    if (isTestingApiKey) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = "Testando chave...",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    } else if (!apiKeyTestResultMessage.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = when (apiKeyTestIsSuccess) {
+                                true -> MaterialTheme.colorScheme.secondaryContainer
+                                false -> MaterialTheme.colorScheme.errorContainer
+                                null -> MaterialTheme.colorScheme.surfaceVariant
+                            }
+                        ) {
+                            Text(
+                                text = apiKeyTestResultMessage.orEmpty(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("openrouter_key_test_result"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = when (apiKeyTestIsSuccess) {
+                                    true -> MaterialTheme.colorScheme.onSecondaryContainer
+                                    false -> MaterialTheme.colorScheme.onErrorContainer
+                                    null -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            if (hasOpenRouterKey) "Alterar ou Remover Chave" else "Configurar Chave OpenRouter",
-                            fontWeight = FontWeight.Bold
-                        )
+                        Button(
+                            onClick = { viewModel.openApiKeyDialog() },
+                            enabled = !isTestingApiKey,
+                            modifier = Modifier.weight(1f).testTag("open_api_key_dialog_btn"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                if (hasUserOpenRouterKey) "Alterar / Remover" else "Configurar Chave",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.testConfiguredOpenRouterKey() },
+                            enabled = !isTestingApiKey && hasAnyKey,
+                            modifier = Modifier.weight(1f).testTag("test_openrouter_key_btn"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                "Testar chave",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -774,13 +856,20 @@ fun OpenRouterMissingKeyBanner(onConfigureClick: () -> Unit) {
 @Composable
 fun OpenRouterKeyDialog(
     currentKey: String,
+    isTesting: Boolean = false,
+    errorMessage: String? = null,
+    onClearError: () -> Unit = {},
     onSave: (String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var keyInput by remember(currentKey) { mutableStateOf(currentKey) }
+    var keyInput by remember { mutableStateOf("") }
+    var showKeyText by remember { mutableStateOf(false) }
+    val maskedCurrentKey = remember(currentKey) {
+        com.example.data.security.SecureKeyStoreManager.maskApiKey(currentKey)
+    }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = { if (!isTesting) onDismiss() }) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -796,19 +885,88 @@ fun OpenRouterKeyDialog(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "O app usa apenas modelos gratuitos (:free). Cole sua chave do OpenRouter (ex: sk-or-v1-...) para salvar localmente neste dispositivo.",
+                    text = "O app usa apenas modelos gratuitos (:free). Cole sua chave do OpenRouter (ex: sk-or-v1-...) para testar e salvar criptografada neste dispositivo.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (maskedCurrentKey.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                    ) {
+                        Text(
+                            text = "Chave atual salva: $maskedCurrentKey",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .testTag("masked_saved_key_text"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = keyInput,
-                    onValueChange = { keyInput = it },
-                    label = { Text("Chave OpenRouter") },
+                    onValueChange = {
+                        keyInput = it
+                        if (!errorMessage.isNullOrBlank()) {
+                            onClearError()
+                        }
+                    },
+                    enabled = !isTesting,
+                    label = { Text("Nova chave OpenRouter") },
                     placeholder = { Text("sk-or-v1-...") },
+                    visualTransformation = if (showKeyText) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showKeyText = !showKeyText }) {
+                            Icon(
+                                imageVector = if (showKeyText) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (showKeyText) "Ocultar chave" else "Mostrar chave"
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().testTag("openrouter_key_input"),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
                 )
+
+                if (isTesting) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = "Testando chave...",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                if (!errorMessage.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .testTag("openrouter_key_dialog_error"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -819,6 +977,7 @@ fun OpenRouterKeyDialog(
                                 onClear()
                                 onDismiss()
                             },
+                            enabled = !isTesting,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                         ) {
                             Text("Remover")
@@ -826,13 +985,14 @@ fun OpenRouterKeyDialog(
                     }
                     OutlinedButton(
                         onClick = onDismiss,
+                        enabled = !isTesting,
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Cancelar")
                     }
                     Button(
                         onClick = { onSave(keyInput) },
-                        enabled = keyInput.isNotBlank(),
+                        enabled = !isTesting && keyInput.isNotBlank(),
                         modifier = Modifier.weight(1f).testTag("save_openrouter_key_btn")
                     ) {
                         Text("Salvar")

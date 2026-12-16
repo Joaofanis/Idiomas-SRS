@@ -35,6 +35,11 @@ object SecureKeyStoreManager : SecureKeyStorage {
     @Volatile
     private var isFallbackSoftware = false
 
+    data class KeyVaultReadStatus(
+        val key: String,
+        val decryptionFailed: Boolean = false
+    )
+
     fun sanitizeApiKey(raw: String): String {
         var cleaned = raw
             .replace("\u200B", "")
@@ -54,9 +59,21 @@ object SecureKeyStoreManager : SecureKeyStorage {
         if (cleaned.startsWith("Bearer ", ignoreCase = true)) {
             cleaned = cleaned.substring(7).trim()
         }
-        // Chaves OpenRouter não possuem espaços ou quebras de linha
-        cleaned = cleaned.replace(Regex("\\s+"), "")
+        // Mantém apenas ASCII imprimível sem espaços para cabeçalho Authorization do OkHttp
+        cleaned = cleaned.filter { it in '\u0021'..'\u007E' }
         return cleaned
+    }
+
+    fun maskApiKey(raw: String): String {
+        val clean = sanitizeApiKey(raw)
+        if (clean.isEmpty()) return ""
+        if (clean.length <= 8) return "••••••" + clean.takeLast(2)
+        val suffix = clean.takeLast(4)
+        return if (clean.startsWith("sk-or-v1-")) {
+            "sk-or-v1-••••••$suffix"
+        } else {
+            clean.take(6) + "••••••$suffix"
+        }
     }
 
     private fun getVaultPrefs(context: Context): SharedPreferences {
@@ -216,12 +233,13 @@ object SecureKeyStoreManager : SecureKeyStorage {
         val clean = sanitizeApiKey(apiKey)
         val prefs = getVaultPrefs(context)
         if (clean.isEmpty()) {
-            prefs.edit().remove(VAULT_OPENROUTER_KEY).apply()
-            return true
+            return prefs.edit().remove(VAULT_OPENROUTER_KEY).commit()
         }
         return try {
             val encrypted = encrypt(clean)
-            prefs.edit().putString(VAULT_OPENROUTER_KEY, encrypted).apply()
+            if (encrypted.isBlank()) return false
+            val committed = prefs.edit().putString(VAULT_OPENROUTER_KEY, encrypted).commit()
+            if (!committed) return false
             // Limpa chave legada em texto plano caso exista
             context.getSharedPreferences("yvyra_prefs", Context.MODE_PRIVATE)
                 .edit().remove(LEGACY_PLAINTEXT_KEY).apply()
@@ -232,13 +250,16 @@ object SecureKeyStoreManager : SecureKeyStorage {
         }
     }
 
-    fun getOpenRouterApiKey(context: Context): String {
+    fun readOpenRouterKeyStatus(context: Context): KeyVaultReadStatus {
         val vaultPrefs = getVaultPrefs(context)
         val encrypted = vaultPrefs.getString(VAULT_OPENROUTER_KEY, null)
         if (!encrypted.isNullOrBlank()) {
             val decrypted = decrypt(encrypted)?.let { sanitizeApiKey(it) }
-            if (!decrypted.isNullOrBlank()) {
-                return decrypted
+            return if (!decrypted.isNullOrBlank()) {
+                KeyVaultReadStatus(key = decrypted, decryptionFailed = false)
+            } else {
+                logError("Chave salva no cofre não pôde ser decifrada.")
+                KeyVaultReadStatus(key = "", decryptionFailed = true)
             }
         }
 
@@ -248,16 +269,20 @@ object SecureKeyStoreManager : SecureKeyStorage {
         if (!legacyKey.isNullOrBlank()) {
             saveOpenRouterApiKey(context, legacyKey)
             legacyPrefs.edit().remove(LEGACY_PLAINTEXT_KEY).apply()
-            return legacyKey
+            return KeyVaultReadStatus(key = legacyKey, decryptionFailed = false)
         }
 
-        return ""
+        return KeyVaultReadStatus(key = "", decryptionFailed = false)
+    }
+
+    fun getOpenRouterApiKey(context: Context): String {
+        return readOpenRouterKeyStatus(context).key
     }
 
     fun clearOpenRouterApiKey(context: Context) {
-        getVaultPrefs(context).edit().remove(VAULT_OPENROUTER_KEY).apply()
+        getVaultPrefs(context).edit().remove(VAULT_OPENROUTER_KEY).commit()
         context.getSharedPreferences("yvyra_prefs", Context.MODE_PRIVATE)
-            .edit().remove(LEGACY_PLAINTEXT_KEY).apply()
+            .edit().remove(LEGACY_PLAINTEXT_KEY).commit()
     }
 
     override fun storeSecret(key: String, value: String): Boolean = encrypt(value).isNotEmpty()

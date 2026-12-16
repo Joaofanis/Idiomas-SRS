@@ -316,4 +316,36 @@ class ExampleUnitTest {
             GeminiManager.cleanMarkdownJson(rawModelOutput)
         )
     }
+
+    @Test
+    fun openRouter_keyMaskingFormatValidationAndHttpErrors() {
+        assertEquals(
+            "sk-or-v1-••••••abcd",
+            SecureKeyStoreManager.maskApiKey("sk-or-v1-1234567890abcd")
+        )
+        assertEquals("", SecureKeyStoreManager.maskApiKey(""))
+
+        assertNull(GeminiManager.validateKeyFormat("sk-or-v1-validprefix12345"))
+        val geminiErr = GeminiManager.validateKeyFormat("AIzaSyFakeGeminiKey123")
+        assertNotNull(geminiErr)
+        assertTrue(geminiErr!!.contains("sk-or-v1-"))
+        assertTrue(geminiErr.contains("AIza"))
+
+        val randomErr = GeminiManager.validateKeyFormat("qualquer-texto")
+        assertNotNull(randomErr)
+        assertTrue(randomErr!!.contains("sk-or-v1-"))
+
+        assertEquals(
+            "Chave inválida ou expirada. Gere uma nova em openrouter.ai/keys.",
+            GeminiManager.mapKeyValidationHttpError(401)
+        )
+        assertEquals(
+            "Falta liberar os modelos gratuitos em openrouter.ai/settings/privacy.",
+            GeminiManager.mapKeyValidationHttpError(403)
+        )
+        assertEquals(
+            "Limite do plano gratuito atingido. Aguarde e tente de novo.",
+            GeminiManager.mapKeyValidationHttpError(429)
+        )
+    }
 }

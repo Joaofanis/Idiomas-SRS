@@ -97,6 +97,8 @@ fun MainAppScreen(
     val languageProgressList by viewModel.languageProgressList.collectAsStateWithLifecycle()
     val showApiKeyDialog by viewModel.showApiKeyDialog.collectAsStateWithLifecycle()
     val savedOpenRouterKey by viewModel.savedOpenRouterKey.collectAsStateWithLifecycle()
+    val isTestingApiKey by viewModel.isTestingApiKey.collectAsStateWithLifecycle()
+    val apiKeyDialogError by viewModel.apiKeyDialogError.collectAsStateWithLifecycle()
     val streakStats by viewModel.streakStats.collectAsStateWithLifecycle()
     val soundEffectsEnabled by viewModel.soundEffectsEnabled.collectAsStateWithLifecycle()
     val availableApkUpdate by viewModel.availableApkUpdate.collectAsStateWithLifecycle()
@@ -241,6 +243,9 @@ fun MainAppScreen(
     if (showApiKeyDialog) {
         OpenRouterKeyDialog(
             currentKey = savedOpenRouterKey,
+            isTesting = isTestingApiKey,
+            errorMessage = apiKeyDialogError,
+            onClearError = { viewModel.clearApiKeyDialogError() },
             onSave = { viewModel.saveOpenRouterApiKey(it) },
             onClear = { viewModel.clearOpenRouterApiKey() },
             onDismiss = { viewModel.dismissApiKeyDialog() }

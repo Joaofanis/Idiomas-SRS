@@ -12,7 +12,10 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
+import java.io.IOException
+import java.net.ConnectException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class OpenRouterHttpException(
     val httpCode: Int,
@@ -34,6 +37,20 @@ object GeminiManager {
 
     fun hasOpenRouterKey(): Boolean = getOpenRouterApiKey().isNotEmpty()
 
+    fun hasUserRuntimeOpenRouterKey(): Boolean {
+        val rt = SecureKeyStoreManager.sanitizeApiKey(runtimeOpenRouterKey)
+        return rt.isNotEmpty() && rt != "MY_OPENROUTER_API_KEY" && !rt.contains("PLACEHOLDER")
+    }
+
+    fun hasBuildConfigOpenRouterKey(): Boolean {
+        val orKey = SecureKeyStoreManager.sanitizeApiKey(BuildConfig.OPENROUTER_API_KEY)
+        return orKey.isNotEmpty() && orKey != "MY_OPENROUTER_API_KEY" && !orKey.contains("PLACEHOLDER")
+    }
+
+    fun getBuildConfigOpenRouterKey(): String {
+        return if (hasBuildConfigOpenRouterKey()) SecureKeyStoreManager.sanitizeApiKey(BuildConfig.OPENROUTER_API_KEY) else ""
+    }
+
     private fun getOpenRouterApiKey(): String {
         val rt = SecureKeyStoreManager.sanitizeApiKey(runtimeOpenRouterKey)
         if (rt.isNotEmpty() && rt != "MY_OPENROUTER_API_KEY" && !rt.contains("PLACEHOLDER")) {
@@ -44,6 +61,57 @@ object GeminiManager {
             return orKey
         }
         return ""
+    }
+
+    internal fun validateKeyFormat(rawKey: String): String? {
+        val clean = SecureKeyStoreManager.sanitizeApiKey(rawKey)
+        if (clean.isEmpty() || !clean.startsWith("sk-or-v1-")) {
+            return "Essa não parece uma chave do OpenRouter. Ela começa com sk-or-v1-. Se começa com AIza, é chave do Gemini."
+        }
+        return null
+    }
+
+    internal fun mapKeyValidationHttpError(code: Int, rawErrorBody: String? = null): String {
+        val detail = parseOpenRouterErrorBody(rawErrorBody)
+        return when (code) {
+            401 -> "Chave inválida ou expirada. Gere uma nova em openrouter.ai/keys."
+            403 -> "Falta liberar os modelos gratuitos em openrouter.ai/settings/privacy."
+            429 -> "Limite do plano gratuito atingido. Aguarde e tente de novo."
+            else -> if (detail.isNotBlank()) "Erro ao testar chave (HTTP $code): $detail"
+                    else "Erro ao testar chave no OpenRouter (HTTP $code)."
+        }
+    }
+
+    suspend fun testOpenRouterKey(rawKey: String): Result<String> = withContext(Dispatchers.IO) {
+        val clean = SecureKeyStoreManager.sanitizeApiKey(rawKey)
+        val formatError = validateKeyFormat(clean)
+        if (formatError != null) {
+            return@withContext Result.failure(IllegalArgumentException(formatError))
+        }
+
+        return@withContext try {
+            val response = kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                RetrofitClient.service.validateOpenRouterKey(authorization = "Bearer $clean")
+            } ?: return@withContext Result.failure(SocketTimeoutException("Sem conexão para testar a chave."))
+
+            if (response.isSuccessful) {
+                Result.success("Chave válida e ativa no OpenRouter!")
+            } else {
+                val errBody = runCatching { response.errorBody()?.string() }.getOrNull()
+                val msg = mapKeyValidationHttpError(response.code(), errBody)
+                Result.failure(OpenRouterHttpException(response.code(), msg))
+            }
+        } catch (_: UnknownHostException) {
+            Result.failure(IOException("Sem conexão para testar a chave."))
+        } catch (_: ConnectException) {
+            Result.failure(IOException("Sem conexão para testar a chave."))
+        } catch (_: SocketTimeoutException) {
+            Result.failure(IOException("Sem conexão para testar a chave."))
+        } catch (_: IOException) {
+            Result.failure(IOException("Sem conexão para testar a chave."))
+        } catch (e: Exception) {
+            Result.failure(Exception("Não foi possível testar a chave: ${e.message ?: "erro desconhecido"}"))
+        }
     }
 
     internal fun parseOpenRouterErrorBody(errorJson: String?): String {
